@@ -324,12 +324,17 @@ router.post("/chat/completions", async (req: any, res: any) => {
       // Route to OpenAI
       const openai = getOpenAIClient();
 
+      // Newer OpenAI models require max_completion_tokens instead of max_tokens
+      const { max_tokens: _maxTokens, ...restWithoutMaxTokens } = rest;
+      const maxCompletionTokens = rest.max_completion_tokens ?? _maxTokens;
+
       const openaiParams: any = {
         model,
         messages,
         stream: stream ?? false,
         ...(tools ? { tools, tool_choice: tool_choice ?? "auto" } : {}),
-        ...rest,
+        ...restWithoutMaxTokens,
+        ...(maxCompletionTokens ? { max_completion_tokens: maxCompletionTokens } : {}),
       };
 
       if (stream) {
