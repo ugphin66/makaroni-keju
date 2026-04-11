@@ -25,13 +25,19 @@ function getAnthropicClient() {
 
 function verifyBearerToken(req: any, res: any): boolean {
   const authHeader = req.headers["authorization"] as string | undefined;
+  const xApiKey = req.headers["x-api-key"] as string | undefined;
   const proxyKey = process.env.PROXY_API_KEY;
-  if (!authHeader || !proxyKey) {
+  if (!proxyKey) {
     res.status(401).json({ error: { message: "Unauthorized", type: "authentication_error" } });
     return false;
   }
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : authHeader;
-  if (token !== proxyKey) {
+  let token: string | undefined;
+  if (authHeader) {
+    token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : authHeader;
+  } else if (xApiKey) {
+    token = xApiKey;
+  }
+  if (!token || token !== proxyKey) {
     res.status(401).json({ error: { message: "Invalid API key", type: "authentication_error" } });
     return false;
   }
