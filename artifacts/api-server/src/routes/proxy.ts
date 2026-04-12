@@ -383,11 +383,31 @@ router.post("/chat/completions", async (req: any, res: any) => {
   }
 });
 
+// Strip fields not supported by the backend (e.g. Vertex AI) from cache_control objects
+function sanitizeCacheControl(obj: any): any {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(sanitizeCacheControl);
+  const result: any = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === "cache_control" && v && typeof v === "object" && !Array.isArray(v)) {
+      // Strip unsupported fields like "scope" from cache_control
+      const { scope: _scope, ...safeCC } = v as any;
+      result[k] = safeCC;
+    } else if (typeof v === "object") {
+      result[k] = sanitizeCacheControl(v);
+    } else {
+      result[k] = v;
+    }
+  }
+  return result;
+}
+
 // POST /v1/messages - Anthropic Messages native interface
 router.post("/messages", async (req: any, res: any) => {
   if (!verifyBearerToken(req, res)) return;
 
-  const { model, system, messages, tools, tool_choice, max_tokens, stream, ...rest } = req.body;
+  // Destructure output_config to drop it — not supported by Vertex AI backend
+  const { model, system, messages, tools, tool_choice, max_tokens, stream, output_config: _output_config, ...rest } = req.body;
 
   if (!model || !messages) {
     return res.status(400).json({ error: { message: "model and messages are required" } });
@@ -401,8 +421,8 @@ router.post("/messages", async (req: any, res: any) => {
       const params: any = {
         model,
         max_tokens: max_tokens || 8192,
-        messages,
-        ...(system ? { system } : {}),
+        messages: sanitizeCacheControl(messages),
+        ...(system ? { system: sanitizeCacheControl(system) } : {}),
         ...(tools ? { tools } : {}),
         ...(tool_choice ? { tool_choice } : {}),
         ...rest,
