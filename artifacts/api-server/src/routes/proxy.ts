@@ -7,12 +7,10 @@ import { logger } from "../lib/logger.js";
 const router = Router();
 
 const OPENAI_MODELS = ["gpt-5.2", "gpt-5-mini", "gpt-5-nano", "o4-mini", "o3"];
-const ANTHROPIC_DIRECT_MODELS = ["claude-opus-4-6", "claude-opus-4-5", "claude-opus-4-1", "claude-sonnet-4-6", "claude-sonnet-4-5", "claude-haiku-4-5"];
-const ANTHROPIC_MODELS = ["claude-opus-4-7", ...ANTHROPIC_DIRECT_MODELS];
-const OPENROUTER_EXTRA_MODELS = ["anthropic/claude-opus-4-7"];
-const MODEL_EXECUTION_ALIASES: Record<string, string> = {
-  "claude-opus-4-7": "anthropic/claude-opus-4-7",
-};
+const ANTHROPIC_DIRECT_MODELS = ["claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5", "claude-opus-4-1", "claude-sonnet-4-6", "claude-sonnet-4-5", "claude-haiku-4-5"];
+const ANTHROPIC_MODELS = [...ANTHROPIC_DIRECT_MODELS];
+const OPENROUTER_EXTRA_MODELS: string[] = [];
+const MODEL_EXECUTION_ALIASES: Record<string, string> = {};
 const ALL_MODELS = [...OPENAI_MODELS, ...ANTHROPIC_MODELS, ...OPENROUTER_EXTRA_MODELS];
 const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
 const MODEL_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -484,8 +482,8 @@ function sanitizeCacheControl(obj: any): any {
 router.post("/messages", async (req: any, res: any) => {
   if (!verifyBearerToken(req, res)) return;
 
-  // Destructure output_config to drop it — not supported by Vertex AI backend
-  const { model, system, messages, tools, tool_choice, max_tokens, stream, output_config: _output_config, ...rest } = req.body;
+  // Destructure output_config and top_p to drop them — output_config not supported by Vertex AI backend; top_p trimmed for /v1/messages
+  const { model, system, messages, tools, tool_choice, max_tokens, stream, output_config: _output_config, top_p: _top_p, ...rest } = req.body;
   const executionModel = typeof model === "string" ? resolveExecutionModel(model) : model;
 
   if (!model || !messages) {
