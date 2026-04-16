@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 
 type ApiModel = {
   id: string;
@@ -113,6 +113,46 @@ const modelsGrid: React.CSSProperties = {
 };
 
 const endpointDesc: React.CSSProperties = { fontSize: 12, color: "#475569", marginTop: 4 };
+
+const searchInput: React.CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  background: "hsl(222,47%,9%)",
+  border: "1px solid rgba(255,255,255,0.1)",
+  borderRadius: 10,
+  padding: "12px 14px",
+  color: "#e2e8f0",
+  fontSize: 14,
+  outline: "none",
+  marginBottom: 14,
+};
+
+const providerCardStyle: React.CSSProperties = {
+  background: "hsl(222,47%,14%)",
+  border: "1px solid rgba(255,255,255,0.07)",
+  borderRadius: 12,
+  overflow: "hidden",
+  marginBottom: 12,
+};
+
+const providerHeader: React.CSSProperties = {
+  width: "100%",
+  background: "transparent",
+  border: 0,
+  color: "#e2e8f0",
+  padding: "16px 18px",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+  cursor: "pointer",
+  textAlign: "left",
+};
+
+const providerBody: React.CSSProperties = {
+  borderTop: "1px solid rgba(255,255,255,0.07)",
+  padding: "14px 18px 18px",
+};
 
 const footerStyle: React.CSSProperties = {
   textAlign: "center",
@@ -253,7 +293,10 @@ function getProviderLabel(provider: string): string {
   if (provider === "openai") return "OpenAI";
   if (provider === "anthropic") return "Anthropic";
   if (provider === "openrouter") return "OpenRouter";
-  return provider;
+  return provider
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 }
 
 export default function App() {
@@ -261,6 +304,8 @@ export default function App() {
   const [models, setModels] = useState<ApiModel[]>([]);
   const [modelsLoading, setModelsLoading] = useState(true);
   const [modelsError, setModelsError] = useState<string | null>(null);
+  const [modelSearch, setModelSearch] = useState("");
+  const [expandedProviders, setExpandedProviders] = useState<Record<string, boolean>>({});
   const { copied, copy } = useCopyState();
   const baseUrl = window.location.origin;
 
@@ -284,7 +329,18 @@ export default function App() {
         }
 
         const payload = (await response.json()) as { data?: ApiModel[] };
-        setModels(payload.data ?? []);
+        const nextModels = payload.data ?? [];
+        setModels(nextModels);
+        setExpandedProviders((current) => {
+          const next = { ...current };
+          for (const model of nextModels) {
+            const provider = getProvider(model);
+            if (next[provider] === undefined) {
+              next[provider] = provider === "openrouter";
+            }
+          }
+          return next;
+        });
         setModelsError(null);
       })
       .catch((error) => {
@@ -299,6 +355,54 @@ export default function App() {
       });
 
     return () => controller.abort();
+  }, []);
+
+  const groupedModels = useMemo(() => {
+    const query = modelSearch.trim().toLowerCase();
+    const filtered = query
+      ? models.filter((model) => {
+          const provider = getProvider(model);
+          return (
+            model.id.toLowerCase().includes(query) ||
+            model.name?.toLowerCase().includes(query) ||
+            getProviderLabel(provider).toLowerCase().includes(query)
+          );
+        })
+      : models;
+
+    const groups = new Map<string, ApiModel[]>();
+
+    for (const model of filtered) {
+      const provider = getProvider(model);
+      const list = groups.get(provider) ?? [];
+      list.push(model);
+      groups.set(provider, list);
+    }
+
+    return Array.from(groups.entries())
+      .map(([provider, providerModels]) => ({
+        provider,
+        label: getProviderLabel(provider),
+        models: providerModels.sort((a, b) => a.id.localeCompare(b.id)),
+      }))
+      .sort((a, b) => {
+        const preferred = ["openrouter", "openai", "anthropic"];
+        const aIndex = preferred.indexOf(a.provider);
+        const bIndex = preferred.indexOf(b.provider);
+
+        if (aIndex !== -1 || bIndex !== -1) {
+          return (aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex) - (bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex);
+        }
+
+        return a.label.localeCompare(b.label);
+      });
+  }, [models, modelSearch]);
+
+  const toggleProvider = useCallback((provider: string) => {
+    setExpandedProviders((current) => ({
+      ...current,
+      [provider]: !current[provider],
+    }));
   }, []);
 
   const endpoints = [
@@ -428,22 +532,55 @@ curl ${baseUrl}/v1/chat/completions \\
 
         <section style={section}>
           <div style={sectionTitle}>Available Models {models.length > 0 ? `(${models.length})` : ""}</div>
+          <input
+            style={searchInput}
+            value={modelSearch}
+            onChange={(event) => setModelSearch(event.target.value)}
+            placeholder="Search models or providers..."
+            aria-label="Search models"
+          />
           {modelsLoading ? (
             <div style={card}>Loading live OpenRouter models...</div>
           ) : modelsError ? (
             <div style={card}>Unable to load models: {modelsError}</div>
+          ) : groupedModels.length === 0 ? (
+            <div style={card}>No models match your search.</div>
           ) : (
-          <div style={modelsGrid}>
-            {models.map((model) => {
-              const provider = getProvider(model);
-              return (
-              <div key={model.id} style={modelCard(provider)}>
-                <span style={{ ...value, fontSize: 13 }}>{model.id}</span>
-                <span style={typeBadge(provider)}>{getProviderLabel(provider)}</span>
-              </div>
-              );
-            })}
-          </div>
+            <div>
+              {groupedModels.map((group) => {
+                const expanded = expandedProviders[group.provider] ?? false;
+
+                return (
+                  <div key={group.provider} style={providerCardStyle}>
+                    <button style={providerHeader} onClick={() => toggleProvider(group.provider)}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                        <span style={{ color: "#64748b", fontSize: 15, width: 16 }}>{expanded ? "▾" : "▸"}</span>
+                        <span style={{ fontWeight: 700, fontSize: 15, color: "#f8fafc" }}>{group.label}</span>
+                        <span style={typeBadge(group.provider)}>{group.provider}</span>
+                      </span>
+                      <span style={{ color: "#94a3b8", fontSize: 13 }}>{group.models.length} models</span>
+                    </button>
+                    {expanded ? (
+                      <div style={providerBody}>
+                        <div style={modelsGrid}>
+                          {group.models.map((model) => (
+                            <div key={model.id} style={modelCard(group.provider)}>
+                              <span style={{ minWidth: 0 }}>
+                                <span style={{ ...value, fontSize: 13, display: "block" }}>{model.id}</span>
+                                {model.name && model.name !== model.id ? (
+                                  <span style={{ color: "#64748b", fontSize: 12, display: "block", marginTop: 3 }}>{model.name}</span>
+                                ) : null}
+                              </span>
+                              <span style={typeBadge(group.provider)}>{group.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
 
