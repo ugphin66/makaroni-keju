@@ -7,11 +7,9 @@ import { logger } from "../lib/logger.js";
 const router = Router();
 
 const OPENAI_MODELS = ["gpt-5.2", "gpt-5-mini", "gpt-5-nano", "o4-mini", "o3"];
-const ANTHROPIC_MODELS = ["claude-opus-4-6", "claude-opus-4-5", "claude-opus-4-1", "claude-sonnet-4-6", "claude-sonnet-4-5", "claude-haiku-4-5"];
-const OPENROUTER_MODEL_ALIASES: Record<string, string> = {
-  "claude-opus-4-7": "anthropic/claude-opus-4.7",
-};
-const ALL_MODELS = [...OPENAI_MODELS, ...ANTHROPIC_MODELS, ...Object.keys(OPENROUTER_MODEL_ALIASES)];
+const ANTHROPIC_MODELS = ["claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5", "claude-opus-4-1", "claude-sonnet-4-6", "claude-sonnet-4-5", "claude-haiku-4-5"];
+const OPENROUTER_EXTRA_MODELS = ["anthropic/claude-opus-4-7"];
+const ALL_MODELS = [...OPENAI_MODELS, ...ANTHROPIC_MODELS, ...OPENROUTER_EXTRA_MODELS];
 const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
 const MODEL_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -112,10 +110,6 @@ function isOpenAIModel(model: string): boolean {
 
 function isOpenRouterModel(model: string): boolean {
   return !isAnthropicModel(model) && !isOpenAIModel(model);
-}
-
-function resolveModel(model: string): string {
-  return OPENROUTER_MODEL_ALIASES[model] ?? model;
 }
 
 // Convert OpenAI tools format to Anthropic tools format
@@ -269,7 +263,6 @@ router.get("/models", async (_req: any, res: any) => {
       object: "model" as const,
       created: Math.floor(Date.now() / 1000),
       owned_by: id.startsWith("claude-") ? "anthropic" : id.startsWith("gpt-") || id.startsWith("o") ? "openai" : "openrouter",
-      name: OPENROUTER_MODEL_ALIASES[id] ? `${id} (${OPENROUTER_MODEL_ALIASES[id]})` : undefined,
     }));
 
     res.json({ object: "list", data: [...openRouterModels, ...legacyModels] });
@@ -284,7 +277,6 @@ router.post("/chat/completions", async (req: any, res: any) => {
   if (!verifyBearerToken(req, res)) return;
 
   const { model, messages, stream, tools, tool_choice, ...rest } = req.body;
-  const resolvedModel = typeof model === "string" ? resolveModel(model) : model;
 
   if (!model || !messages) {
     return res.status(400).json({ error: { message: "model and messages are required", type: "invalid_request_error" } });
@@ -408,7 +400,7 @@ router.post("/chat/completions", async (req: any, res: any) => {
       const maxCompletionTokens = _maxCompletionTokens ?? _maxTokens;
 
       const openaiParams: any = {
-        model: resolvedModel,
+        model,
         messages,
         stream: stream ?? false,
         ...(tools ? { tools, tool_choice: tool_choice ?? "auto" } : {}),
@@ -485,7 +477,6 @@ router.post("/messages", async (req: any, res: any) => {
 
   // Destructure output_config to drop it — not supported by Vertex AI backend
   const { model, system, messages, tools, tool_choice, max_tokens, stream, output_config: _output_config, ...rest } = req.body;
-  const resolvedModel = typeof model === "string" ? resolveModel(model) : model;
 
   if (!model || !messages) {
     return res.status(400).json({ error: { message: "model and messages are required" } });
@@ -592,7 +583,7 @@ router.post("/messages", async (req: any, res: any) => {
       const openaiToolChoice = tool_choice ? anthropicToolChoiceToOpenAI(tool_choice) : undefined;
 
       const openaiParams: any = {
-        model: resolvedModel,
+        model,
         messages: openaiMessages,
         ...(openaiTools ? { tools: openaiTools, tool_choice: openaiToolChoice ?? "auto" } : {}),
         ...(useOpenRouter ? { max_tokens: max_tokens || 8192 } : { max_completion_tokens: max_tokens || 8192 }),
