@@ -7,7 +7,7 @@ import { logger } from "../lib/logger.js";
 const router = Router();
 
 const OPENAI_MODELS = ["gpt-5.2", "gpt-5-mini", "gpt-5-nano", "o4-mini", "o3"];
-const ANTHROPIC_MODELS = ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5"];
+const ANTHROPIC_MODELS = ["claude-opus-4-6", "claude-sonnet-4-6", "claude-opus-4-5", "claude-sonnet-4-5", "claude-haiku-4-5"];
 const ALL_MODELS = [...OPENAI_MODELS, ...ANTHROPIC_MODELS];
 const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
 const MODEL_CACHE_TTL_MS = 5 * 60 * 1000;
