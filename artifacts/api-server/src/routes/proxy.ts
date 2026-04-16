@@ -278,11 +278,31 @@ router.get("/models", async (_req: any, res: any) => {
   }
 });
 
+// Apply OpenRouter-style prompt caching to the message at the given 0-based index.
+// Adds cache_control: { type: "ephemeral" } to the last content block of that message.
+function applyCacheAtDepth(messages: any[], depth: number): any[] {
+  if (depth < 0 || depth >= messages.length) return messages;
+  return messages.map((msg, i) => {
+    if (i !== depth) return msg;
+    const content = msg.content;
+    if (typeof content === "string") {
+      return { ...msg, content: [{ type: "text", text: content, cache_control: { type: "ephemeral" } }] };
+    }
+    if (Array.isArray(content) && content.length > 0) {
+      const newContent = [...content];
+      newContent[newContent.length - 1] = { ...newContent[newContent.length - 1], cache_control: { type: "ephemeral" } };
+      return { ...msg, content: newContent };
+    }
+    return msg;
+  });
+}
+
 // POST /v1/chat/completions - OpenAI-compatible
 router.post("/chat/completions", async (req: any, res: any) => {
   if (!verifyBearerToken(req, res)) return;
 
-  const { model, messages, stream, tools, tool_choice, ...rest } = req.body;
+  const { model, messages: rawMessages, stream, tools, tool_choice, cacheAtDepth, ...rest } = req.body;
+  const messages = cacheAtDepth !== undefined ? applyCacheAtDepth(rawMessages, cacheAtDepth) : rawMessages;
   const executionModel = typeof model === "string" ? resolveExecutionModel(model) : model;
 
   if (!model || !messages) {
