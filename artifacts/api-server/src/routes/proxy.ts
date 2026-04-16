@@ -278,12 +278,13 @@ router.get("/models", async (_req: any, res: any) => {
   }
 });
 
-// Apply OpenRouter-style prompt caching to the message at the given 0-based index.
+// Apply OpenRouter-style prompt caching to the message at the given depth from the end (0 = last).
 // Adds cache_control: { type: "ephemeral" } to the last content block of that message.
 function applyCacheAtDepth(messages: any[], depth: number): any[] {
-  if (depth < 0 || depth >= messages.length) return messages;
+  const index = messages.length - 1 - depth;
+  if (index < 0 || index >= messages.length) return messages;
   return messages.map((msg, i) => {
-    if (i !== depth) return msg;
+    if (i !== index) return msg;
     const content = msg.content;
     if (typeof content === "string") {
       return { ...msg, content: [{ type: "text", text: content, cache_control: { type: "ephemeral" } }] };
