@@ -1,6 +1,7 @@
 import { Router } from "express";
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
+import { openrouter } from "@workspace/integrations-openrouter-ai";
 import { logger } from "../lib/logger.js";
 
 const router = Router();
@@ -8,6 +9,19 @@ const router = Router();
 const OPENAI_MODELS = ["gpt-5.2", "gpt-5-mini", "gpt-5-nano", "o4-mini", "o3"];
 const ANTHROPIC_MODELS = ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5"];
 const ALL_MODELS = [...OPENAI_MODELS, ...ANTHROPIC_MODELS];
+const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
+const MODEL_CACHE_TTL_MS = 5 * 60 * 1000;
+
+type ProxyModel = {
+  id: string;
+  object: "model";
+  created: number;
+  owned_by: string;
+  name?: string;
+  context_length?: number;
+};
+
+let cachedModels: { expiresAt: number; models: ProxyModel[] } | null = null;
 
 function getOpenAIClient() {
   return new OpenAI({
@@ -21,6 +35,47 @@ function getAnthropicClient() {
     baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
     apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY ?? "dummy",
   });
+}
+
+async function fetchOpenRouterModels(): Promise<ProxyModel[]> {
+  const now = Date.now();
+
+  if (cachedModels && cachedModels.expiresAt > now) {
+    return cachedModels.models;
+  }
+
+  const response = await fetch(OPENROUTER_MODELS_URL);
+
+  if (!response.ok) {
+    throw new Error(`OpenRouter models request failed with status ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    data?: Array<{
+      id: string;
+      name?: string;
+      created?: number;
+      context_length?: number;
+    }>;
+  };
+
+  const models = (data.data ?? [])
+    .filter((model) => typeof model.id === "string")
+    .map((model) => ({
+      id: model.id,
+      object: "model" as const,
+      created: model.created ?? 0,
+      owned_by: model.id.includes("/") ? model.id.split("/")[0] : "openrouter",
+      name: model.name,
+      context_length: model.context_length,
+    }));
+
+  cachedModels = {
+    expiresAt: now + MODEL_CACHE_TTL_MS,
+    models,
+  };
+
+  return models;
 }
 
 function verifyBearerToken(req: any, res: any): boolean {
@@ -50,6 +105,10 @@ function isAnthropicModel(model: string): boolean {
 
 function isOpenAIModel(model: string): boolean {
   return model.startsWith("gpt-") || model.startsWith("o4-") || model.startsWith("o3") || model === "o4-mini" || model === "o3";
+}
+
+function isOpenRouterModel(model: string): boolean {
+  return !isAnthropicModel(model) && !isOpenAIModel(model);
 }
 
 // Convert OpenAI tools format to Anthropic tools format
@@ -195,17 +254,21 @@ function anthropicResponseToOpenAI(message: Anthropic.Message, model: string): a
 }
 
 // GET /v1/models
-router.get("/models", (req: any, res: any) => {
-  if (!verifyBearerToken(req, res)) return;
+router.get("/models", async (_req: any, res: any) => {
+  try {
+    const openRouterModels = await fetchOpenRouterModels();
+    const legacyModels = ALL_MODELS.map((id) => ({
+      id,
+      object: "model" as const,
+      created: Math.floor(Date.now() / 1000),
+      owned_by: id.startsWith("claude-") ? "anthropic" : "openai",
+    }));
 
-  const models = ALL_MODELS.map((id) => ({
-    id,
-    object: "model",
-    created: Math.floor(Date.now() / 1000),
-    owned_by: id.startsWith("claude-") ? "anthropic" : "openai",
-  }));
-
-  res.json({ object: "list", data: models });
+    res.json({ object: "list", data: [...openRouterModels, ...legacyModels] });
+  } catch (err: any) {
+    logger.error({ err }, "proxy error in /models");
+    res.status(502).json({ error: { message: err.message || "Unable to fetch models", type: "server_error" } });
+  }
 });
 
 // POST /v1/chat/completions - OpenAI-compatible
@@ -328,11 +391,12 @@ router.post("/chat/completions", async (req: any, res: any) => {
       }
     } else {
       // Route to OpenAI
-      const openai = getOpenAIClient();
+      const useOpenRouter = isOpenRouterModel(model);
+      const openai = useOpenRouter ? openrouter : getOpenAIClient();
 
       // Newer OpenAI models require max_completion_tokens instead of max_tokens
-      const { max_tokens: _maxTokens, ...restWithoutMaxTokens } = rest;
-      const maxCompletionTokens = rest.max_completion_tokens ?? _maxTokens;
+      const { max_tokens: _maxTokens, max_completion_tokens: _maxCompletionTokens, ...restWithoutMaxTokens } = rest;
+      const maxCompletionTokens = _maxCompletionTokens ?? _maxTokens;
 
       const openaiParams: any = {
         model,
@@ -340,7 +404,11 @@ router.post("/chat/completions", async (req: any, res: any) => {
         stream: stream ?? false,
         ...(tools ? { tools, tool_choice: tool_choice ?? "auto" } : {}),
         ...restWithoutMaxTokens,
-        ...(maxCompletionTokens ? { max_completion_tokens: maxCompletionTokens } : {}),
+        ...(useOpenRouter
+          ? { max_tokens: maxCompletionTokens ?? 8192 }
+          : maxCompletionTokens
+            ? { max_completion_tokens: maxCompletionTokens }
+            : {}),
       };
 
       if (stream) {
@@ -459,7 +527,8 @@ router.post("/messages", async (req: any, res: any) => {
       }
     } else {
       // OpenAI model: convert from Anthropic format to OpenAI format, call OpenAI, convert back
-      const openai = getOpenAIClient();
+      const useOpenRouter = isOpenRouterModel(model);
+      const openai = useOpenRouter ? openrouter : getOpenAIClient();
 
       // Convert Anthropic messages format to OpenAI messages format
       const openaiMessages: any[] = [];
@@ -516,7 +585,7 @@ router.post("/messages", async (req: any, res: any) => {
         model,
         messages: openaiMessages,
         ...(openaiTools ? { tools: openaiTools, tool_choice: openaiToolChoice ?? "auto" } : {}),
-        max_completion_tokens: max_tokens || 8192,
+        ...(useOpenRouter ? { max_tokens: max_tokens || 8192 } : { max_completion_tokens: max_tokens || 8192 }),
       };
 
       if (stream) {

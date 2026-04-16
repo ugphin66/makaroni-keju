@@ -1,7 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
 
-const OPENAI_MODELS = ["gpt-5.2", "gpt-5-mini", "gpt-5-nano", "o4-mini", "o3"];
-const ANTHROPIC_MODELS = ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5"];
+type ApiModel = {
+  id: string;
+  owned_by?: string;
+  name?: string;
+  context_length?: number;
+};
 
 const page: React.CSSProperties = {
   background: "hsl(222,47%,11%)",
@@ -169,29 +173,32 @@ function methodBadge(method: string): React.CSSProperties {
 function typeBadge(type: string): React.CSSProperties {
   const isOpenAI = type === "openai";
   const isAnthropic = type === "anthropic";
+  const isOpenRouter = type === "openrouter";
   return {
     display: "inline-block",
     padding: "2px 8px",
     borderRadius: 5,
     fontSize: 11,
     fontWeight: 600,
-    background: isOpenAI ? "rgba(14,165,233,0.15)" : isAnthropic ? "rgba(251,146,60,0.15)" : "rgba(148,163,184,0.1)",
-    color: isOpenAI ? "#7dd3fc" : isAnthropic ? "#fdba74" : "#94a3b8",
-    border: `1px solid ${isOpenAI ? "rgba(14,165,233,0.2)" : isAnthropic ? "rgba(251,146,60,0.2)" : "rgba(148,163,184,0.1)"}`,
+    background: isOpenAI ? "rgba(14,165,233,0.15)" : isAnthropic ? "rgba(251,146,60,0.15)" : isOpenRouter ? "rgba(139,92,246,0.15)" : "rgba(148,163,184,0.1)",
+    color: isOpenAI ? "#7dd3fc" : isAnthropic ? "#fdba74" : isOpenRouter ? "#c4b5fd" : "#94a3b8",
+    border: `1px solid ${isOpenAI ? "rgba(14,165,233,0.2)" : isAnthropic ? "rgba(251,146,60,0.2)" : isOpenRouter ? "rgba(139,92,246,0.2)" : "rgba(148,163,184,0.1)"}`,
     flexShrink: 0,
   };
 }
 
 function modelCard(provider: string): React.CSSProperties {
   const isOpenAI = provider === "openai";
+  const isOpenRouter = provider === "openrouter";
   return {
     background: "hsl(222,47%,14%)",
-    border: `1px solid ${isOpenAI ? "rgba(14,165,233,0.15)" : "rgba(251,146,60,0.15)"}`,
+    border: `1px solid ${isOpenAI ? "rgba(14,165,233,0.15)" : isOpenRouter ? "rgba(139,92,246,0.15)" : "rgba(251,146,60,0.15)"}`,
     borderRadius: 10,
     padding: "12px 16px",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
   };
 }
 
@@ -235,8 +242,25 @@ function useCopyState() {
   return { copied, copy };
 }
 
+function getProvider(model: ApiModel): string {
+  const owner = model.owned_by?.toLowerCase();
+  if (owner === "openai" || model.id.startsWith("gpt-") || model.id.startsWith("o3") || model.id.startsWith("o4")) return "openai";
+  if (owner === "anthropic" || model.id.startsWith("claude-")) return "anthropic";
+  return owner || "openrouter";
+}
+
+function getProviderLabel(provider: string): string {
+  if (provider === "openai") return "OpenAI";
+  if (provider === "anthropic") return "Anthropic";
+  if (provider === "openrouter") return "OpenRouter";
+  return provider;
+}
+
 export default function App() {
   const [online, setOnline] = useState<boolean | null>(null);
+  const [models, setModels] = useState<ApiModel[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(true);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const { copied, copy } = useCopyState();
   const baseUrl = window.location.origin;
 
@@ -250,18 +274,45 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch("/v1/models", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Unable to fetch models (${response.status})`);
+        }
+
+        const payload = (await response.json()) as { data?: ApiModel[] };
+        setModels(payload.data ?? []);
+        setModelsError(null);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setModelsError(error.message || "Unable to fetch models");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setModelsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
   const endpoints = [
     {
       method: "GET",
       path: "/v1/models",
-      type: "both",
-      desc: "List all available models (OpenAI + Anthropic). OpenAI-compatible format.",
+      type: "openrouter",
+      desc: "List available OpenRouter models fetched live from the upstream model catalog. OpenAI-compatible format.",
     },
     {
       method: "POST",
       path: "/v1/chat/completions",
-      type: "both",
-      desc: "OpenAI Chat Completions API. Supports both OpenAI and Claude models. Route by model name prefix.",
+      type: "openrouter",
+      desc: "OpenAI Chat Completions API. Supports OpenRouter model IDs plus the existing GPT and Claude aliases.",
     },
     {
       method: "POST",
@@ -278,7 +329,7 @@ curl ${baseUrl}/v1/chat/completions \\
   -H "Authorization: Bearer YOUR_PROXY_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "model": "gpt-5.2",
+    "model": "openrouter/auto",
     "messages": [{"role":"user","content":"Hello!"}]
   }'
 
@@ -286,8 +337,8 @@ curl ${baseUrl}/v1/chat/completions \\
   -H "Authorization: Bearer YOUR_PROXY_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "model": "claude-sonnet-4-6",
-    "messages": [{"role":"user","content":"Hello!"}]
+    "model": "meta-llama/llama-3.3-70b-instruct",
+    "messages": [{"role":"user","content":"Hello from OpenRouter!"}]
   }'`;
 
   const steps = [
@@ -297,7 +348,7 @@ curl ${baseUrl}/v1/chat/completions \\
     },
     {
       title: "Choose Provider Type",
-      desc: "Select 'OpenAI' for /v1/chat/completions, or 'Anthropic' for /v1/messages. Both work for all models.",
+      desc: "Select 'OpenAI-compatible' and use /v1/chat/completions for OpenRouter models.",
     },
     {
       title: "Enter API Key",
@@ -305,7 +356,7 @@ curl ${baseUrl}/v1/chat/completions \\
     },
     {
       title: "Pick Any Model",
-      desc: "Select any model from the list — GPT or Claude — the proxy routes automatically based on the model name.",
+      desc: "Select a model from the live OpenRouter list. Model IDs like openrouter/auto or meta-llama/... are sent through the managed integration.",
     },
   ];
 
@@ -317,7 +368,7 @@ curl ${baseUrl}/v1/chat/completions \\
             <div style={logo}>⚡</div>
             <div>
               <h1 style={titleStyle}>Retlip</h1>
-              <p style={subtitleStyle}>OpenAI + Anthropic Dual-Compatible Proxy</p>
+              <p style={subtitleStyle}>OpenRouter-Compatible AI Proxy</p>
             </div>
           </div>
           <div style={statusTextStyle(!!online)}>
@@ -362,7 +413,7 @@ curl ${baseUrl}/v1/chat/completions \\
                     <span style={methodBadge(ep.method)}>{ep.method}</span>
                     <span style={value}>{baseUrl}{ep.path}</span>
                     <span style={typeBadge(ep.type)}>
-                      {ep.type === "openai" ? "OpenAI" : ep.type === "anthropic" ? "Anthropic" : "Both"}
+                      {ep.type === "openai" ? "OpenAI" : ep.type === "anthropic" ? "Anthropic" : ep.type === "openrouter" ? "OpenRouter" : "Both"}
                     </span>
                   </div>
                   <div style={endpointDesc}>{ep.desc}</div>
@@ -376,21 +427,24 @@ curl ${baseUrl}/v1/chat/completions \\
         </section>
 
         <section style={section}>
-          <div style={sectionTitle}>Available Models</div>
+          <div style={sectionTitle}>Available Models {models.length > 0 ? `(${models.length})` : ""}</div>
+          {modelsLoading ? (
+            <div style={card}>Loading live OpenRouter models...</div>
+          ) : modelsError ? (
+            <div style={card}>Unable to load models: {modelsError}</div>
+          ) : (
           <div style={modelsGrid}>
-            {OPENAI_MODELS.map((m) => (
-              <div key={m} style={modelCard("openai")}>
-                <span style={{ ...value, fontSize: 13 }}>{m}</span>
-                <span style={typeBadge("openai")}>OpenAI</span>
+            {models.map((model) => {
+              const provider = getProvider(model);
+              return (
+              <div key={model.id} style={modelCard(provider)}>
+                <span style={{ ...value, fontSize: 13 }}>{model.id}</span>
+                <span style={typeBadge(provider)}>{getProviderLabel(provider)}</span>
               </div>
-            ))}
-            {ANTHROPIC_MODELS.map((m) => (
-              <div key={m} style={modelCard("anthropic")}>
-                <span style={{ ...value, fontSize: 13 }}>{m}</span>
-                <span style={typeBadge("anthropic")}>Anthropic</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
+          )}
         </section>
 
         <section style={section}>
@@ -419,7 +473,7 @@ curl ${baseUrl}/v1/chat/completions \\
         </section>
 
         <footer style={footerStyle}>
-          Powered by Replit AI Integrations — OpenAI + Anthropic · Express 5 · TypeScript
+          Powered by Replit AI Integrations — OpenRouter · Express 5 · TypeScript
         </footer>
       </div>
     </div>

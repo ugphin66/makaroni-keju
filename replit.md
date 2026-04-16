@@ -15,6 +15,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **AI provider**: Replit-managed OpenRouter integration for OpenRouter-compatible chat completions
 
 ## Key Commands
 
@@ -23,5 +24,10 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
+
+## AI Proxy
+
+- `/v1/models` returns a live OpenRouter model catalog plus existing GPT/Claude aliases.
+- `/v1/chat/completions` accepts OpenRouter model IDs and routes them through Replit-managed `AI_INTEGRATIONS_OPENROUTER_BASE_URL` / `AI_INTEGRATIONS_OPENROUTER_API_KEY`.
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
