@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 
 type ApiModel = {
   id: string;
@@ -309,6 +309,13 @@ export default function App() {
   const { copied, copy } = useCopyState();
   const baseUrl = window.location.origin;
 
+  const [cacheAtDepthEnabled, setCacheAtDepthEnabled] = useState<boolean | null>(null);
+  const [settingsKeyInput, setSettingsKeyInput] = useState("");
+  const [settingsShowKey, setSettingsShowKey] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const settingsKeyRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     const check = () =>
       fetch("/api/healthz")
@@ -356,6 +363,42 @@ export default function App() {
 
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((data) => setCacheAtDepthEnabled(data.cacheAtDepthEnabled ?? true))
+      .catch(() => setCacheAtDepthEnabled(true));
+  }, []);
+
+  const handleToggleCacheAtDepth = useCallback(async () => {
+    if (!settingsKeyInput.trim()) {
+      setSettingsShowKey(true);
+      setTimeout(() => settingsKeyRef.current?.focus(), 50);
+      return;
+    }
+    setSettingsSaving(true);
+    setSettingsError(null);
+    try {
+      const next = !cacheAtDepthEnabled;
+      const resp = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${settingsKeyInput.trim()}` },
+        body: JSON.stringify({ cacheAtDepthEnabled: next }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `Request failed (${resp.status})`);
+      }
+      const data = await resp.json();
+      setCacheAtDepthEnabled(data.cacheAtDepthEnabled);
+      setSettingsShowKey(false);
+    } catch (e: any) {
+      setSettingsError(e.message || "Failed to update setting");
+    } finally {
+      setSettingsSaving(false);
+    }
+  }, [cacheAtDepthEnabled, settingsKeyInput]);
 
   const groupedModels = useMemo(() => {
     const query = modelSearch.trim().toLowerCase();
@@ -504,6 +547,89 @@ curl ${baseUrl}/v1/chat/completions \\
                 {copied === "auth" ? "Copied!" : "Copy"}
               </button>
             </div>
+          </div>
+        </section>
+
+        <section style={section}>
+          <div style={sectionTitle}>Server Settings</div>
+          <div style={card}>
+            <div style={{ ...row, alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: "#e2e8f0", marginBottom: 4 }}>Cache at Depth</div>
+                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.5 }}>
+                  When off, <code style={{ background: "rgba(255,255,255,0.06)", padding: "1px 5px", borderRadius: 4, fontFamily: "monospace" }}>cacheAtDepth</code> in requests is ignored.
+                  Existing <code style={{ background: "rgba(255,255,255,0.06)", padding: "1px 5px", borderRadius: 4, fontFamily: "monospace" }}>cache_control</code> blocks already present in messages are kept as-is.
+                </div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+                <button
+                  onClick={handleToggleCacheAtDepth}
+                  disabled={settingsSaving || cacheAtDepthEnabled === null}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    background: cacheAtDepthEnabled ? "rgba(34,197,94,0.12)" : "rgba(239,68,68,0.12)",
+                    border: `1px solid ${cacheAtDepthEnabled ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)"}`,
+                    borderRadius: 8,
+                    padding: "7px 14px",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: cacheAtDepthEnabled ? "#86efac" : "#fca5a5",
+                    cursor: settingsSaving || cacheAtDepthEnabled === null ? "not-allowed" : "pointer",
+                    opacity: settingsSaving || cacheAtDepthEnabled === null ? 0.6 : 1,
+                    transition: "all 0.2s",
+                  }}
+                >
+                  <span style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    background: cacheAtDepthEnabled ? "#22c55e" : "#ef4444",
+                    boxShadow: cacheAtDepthEnabled ? "0 0 6px rgba(34,197,94,0.6)" : "0 0 6px rgba(239,68,68,0.6)",
+                    display: "inline-block",
+                  }} />
+                  {cacheAtDepthEnabled === null ? "Loading..." : cacheAtDepthEnabled ? "Enabled" : "Disabled"}
+                </button>
+              </div>
+            </div>
+            {settingsShowKey && (
+              <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ fontSize: 12, color: "#64748b" }}>Enter your Proxy API Key to save changes:</div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    ref={settingsKeyRef}
+                    type="password"
+                    value={settingsKeyInput}
+                    onChange={(e) => setSettingsKeyInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleToggleCacheAtDepth()}
+                    placeholder="PROXY_API_KEY"
+                    style={{ ...searchInput, marginBottom: 0, flex: 1 }}
+                  />
+                  <button
+                    onClick={handleToggleCacheAtDepth}
+                    disabled={settingsSaving || !settingsKeyInput.trim()}
+                    style={{
+                      background: "rgba(99,102,241,0.15)",
+                      border: "1px solid rgba(99,102,241,0.3)",
+                      borderRadius: 8,
+                      padding: "0 16px",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: "#a5b4fc",
+                      cursor: settingsSaving || !settingsKeyInput.trim() ? "not-allowed" : "pointer",
+                      opacity: settingsSaving || !settingsKeyInput.trim() ? 0.5 : 1,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {settingsSaving ? "Saving…" : "Confirm"}
+                  </button>
+                </div>
+              </div>
+            )}
+            {settingsError && (
+              <div style={{ marginTop: 10, fontSize: 12, color: "#fca5a5" }}>{settingsError}</div>
+            )}
           </div>
         </section>
 

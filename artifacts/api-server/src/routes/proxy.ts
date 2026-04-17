@@ -3,6 +3,7 @@ import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
 import { openrouter } from "@workspace/integrations-openrouter-ai";
 import { logger } from "../lib/logger.js";
+import { getSettings } from "../lib/settings";
 
 const router = Router();
 
@@ -81,7 +82,7 @@ async function fetchOpenRouterModels(): Promise<ProxyModel[]> {
   return models;
 }
 
-function verifyBearerToken(req: any, res: any): boolean {
+export function verifyBearerToken(req: any, res: any): boolean {
   const authHeader = req.headers["authorization"] as string | undefined;
   const xApiKey = req.headers["x-api-key"] as string | undefined;
   const proxyKey = process.env.PROXY_API_KEY;
@@ -303,7 +304,8 @@ router.post("/chat/completions", async (req: any, res: any) => {
   if (!verifyBearerToken(req, res)) return;
 
   const { model, messages: rawMessages, stream, tools, tool_choice, cacheAtDepth, ...rest } = req.body;
-  const messages = cacheAtDepth !== undefined ? applyCacheAtDepth(rawMessages, cacheAtDepth) : rawMessages;
+  const { cacheAtDepthEnabled } = getSettings();
+  const messages = cacheAtDepth !== undefined && cacheAtDepthEnabled ? applyCacheAtDepth(rawMessages, cacheAtDepth) : rawMessages;
   const executionModel = typeof model === "string" ? resolveExecutionModel(model) : model;
 
   if (!model || !messages) {
