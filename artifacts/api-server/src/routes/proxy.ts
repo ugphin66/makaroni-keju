@@ -503,8 +503,8 @@ function sanitizeCacheControl(obj: any): any {
 router.post("/messages", async (req: any, res: any) => {
   if (!verifyBearerToken(req, res)) return;
 
-  // Destructure output_config and top_p to drop them — output_config not supported by Vertex AI backend; top_p trimmed for /v1/messages
-  const { model, system, messages, tools, tool_choice, max_tokens, stream, output_config: _output_config, top_p: _top_p, ...rest } = req.body;
+  // Destructure output_config, top_p, and top_k to drop them — output_config not supported by Vertex AI backend; top_p/top_k trimmed for /v1/messages
+  const { model, system, messages, tools, tool_choice, max_tokens, stream, output_config: _output_config, top_p: _top_p, top_k: _top_k, ...rest } = req.body;
   const executionModel = typeof model === "string" ? resolveExecutionModel(model) : model;
 
   if (!model || !messages) {
