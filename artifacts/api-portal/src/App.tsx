@@ -7,293 +7,18 @@ type ApiModel = {
   context_length?: number;
 };
 
-const page: React.CSSProperties = {
-  background: "#FDF6EC",
-  color: "#5C3D1E",
-  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  minHeight: "100vh",
-  margin: 0,
-  padding: 0,
-};
-
-const container: React.CSSProperties = {
-  maxWidth: 900,
-  margin: "0 auto",
-  padding: "0 20px 80px",
-};
-
-const headerStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  padding: "24px 0 28px",
-  borderBottom: "2px dashed #E8D0A8",
-  marginBottom: 36,
-};
-
-const logo: React.CSSProperties = {
-  width: 44,
-  height: 44,
-  background: "linear-gradient(135deg, #C8843A, #A05C2A)",
-  borderRadius: 14,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  fontSize: 22,
-  boxShadow: "0 4px 12px rgba(168,100,40,0.25)",
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: 22,
-  fontWeight: 800,
-  color: "#5C3D1E",
-  margin: 0,
-  letterSpacing: -0.5,
-};
-
-const subtitleStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: "#A07850",
-  margin: "2px 0 0",
-  letterSpacing: 0.3,
-};
-
-const section: React.CSSProperties = { marginBottom: 32 };
-
-const sectionHeader: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  marginBottom: 14,
-};
-
-const sectionTitle: React.CSSProperties = {
-  fontSize: 13,
-  fontWeight: 700,
-  color: "#8B5E3C",
-  textTransform: "uppercase",
-  letterSpacing: 1,
-  margin: 0,
-};
-
-const sectionDivider: React.CSSProperties = {
-  flex: 1,
-  height: 1,
-  background: "repeating-linear-gradient(90deg, #E8D0A8 0px, #E8D0A8 6px, transparent 6px, transparent 12px)",
-};
-
-const card: React.CSSProperties = {
-  background: "#FFFAF3",
-  border: "1.5px solid #EDD9B0",
-  borderRadius: 16,
-  padding: "18px 20px",
-  marginBottom: 10,
-  boxShadow: "0 2px 8px rgba(168,120,60,0.07)",
-};
-
-const row: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 12,
-};
-
-const label: React.CSSProperties = { fontSize: 12, color: "#A07850", marginBottom: 4, fontWeight: 500 };
-const value: React.CSSProperties = {
-  fontSize: 14,
-  color: "#7B4F2A",
-  fontFamily: "monospace",
-  wordBreak: "break-all",
-};
-
-const codeBlock: React.CSSProperties = {
-  background: "#FFF3DC",
-  border: "1.5px solid #EDD9B0",
-  borderRadius: 14,
-  padding: "16px 18px",
-  fontFamily: "monospace",
-  fontSize: 13,
-  color: "#8B5500",
-  lineHeight: 1.8,
-  whiteSpace: "pre-wrap",
-  wordBreak: "break-all",
-  overflowX: "auto",
-};
-
-const modelsGrid: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-  gap: 10,
-};
-
-const endpointDesc: React.CSSProperties = { fontSize: 12, color: "#A07850", marginTop: 4, lineHeight: 1.5 };
-
-const searchInput: React.CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  background: "#FFFAF3",
-  border: "1.5px solid #EDD9B0",
-  borderRadius: 12,
-  padding: "12px 14px",
-  color: "#5C3D1E",
-  fontSize: 14,
-  outline: "none",
-  marginBottom: 14,
-};
-
-const providerCardStyle: React.CSSProperties = {
-  background: "#FFFAF3",
-  border: "1.5px solid #EDD9B0",
-  borderRadius: 16,
-  overflow: "hidden",
-  marginBottom: 12,
-  boxShadow: "0 2px 8px rgba(168,120,60,0.07)",
-};
-
-const providerHeader: React.CSSProperties = {
-  width: "100%",
-  background: "transparent",
-  border: 0,
-  color: "#5C3D1E",
-  padding: "16px 18px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 12,
-  cursor: "pointer",
-  textAlign: "left",
-};
-
-const providerBody: React.CSSProperties = {
-  borderTop: "1.5px dashed #EDD9B0",
-  padding: "14px 18px 18px",
-};
-
-const footerStyle: React.CSSProperties = {
-  textAlign: "center",
-  padding: "32px 0 0",
-  borderTop: "2px dashed #E8D0A8",
-  color: "#C4A06A",
-  fontSize: 13,
-};
-
-function statusDot(online: boolean): React.CSSProperties {
-  return {
-    width: 8,
-    height: 8,
-    borderRadius: "50%",
-    background: online ? "#5C9E4A" : "#D05050",
-    boxShadow: online ? "0 0 8px rgba(92,158,74,0.5)" : "0 0 8px rgba(208,80,80,0.5)",
-    display: "inline-block",
-    marginRight: 6,
-  };
+function getProvider(model: ApiModel): string {
+  const owner = model.owned_by?.toLowerCase();
+  if (owner === "openai" || model.id.startsWith("gpt-") || model.id.startsWith("o3") || model.id.startsWith("o4")) return "openai";
+  if (owner === "anthropic" || model.id.startsWith("claude-")) return "anthropic";
+  return owner || "openrouter";
 }
 
-function statusTextStyle(online: boolean): React.CSSProperties {
-  return {
-    fontSize: 12,
-    color: online ? "#5C9E4A" : "#D05050",
-    display: "flex",
-    alignItems: "center",
-    background: online ? "rgba(92,158,74,0.1)" : "rgba(208,80,80,0.1)",
-    padding: "6px 12px",
-    borderRadius: 20,
-    fontWeight: 600,
-    border: `1.5px solid ${online ? "rgba(92,158,74,0.25)" : "rgba(208,80,80,0.25)"}`,
-  };
-}
-
-function copyBtnStyle(copied: boolean): React.CSSProperties {
-  return {
-    background: copied ? "rgba(92,158,74,0.12)" : "#FFF3DC",
-    border: `1.5px solid ${copied ? "rgba(92,158,74,0.35)" : "#EDD9B0"}`,
-    borderRadius: 10,
-    padding: "6px 14px",
-    fontSize: 12,
-    fontWeight: 600,
-    color: copied ? "#5C9E4A" : "#8B5E3C",
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-    transition: "all 0.2s",
-    flexShrink: 0,
-  };
-}
-
-function methodBadge(method: string): React.CSSProperties {
-  const isGet = method === "GET";
-  return {
-    display: "inline-block",
-    padding: "3px 10px",
-    borderRadius: 8,
-    fontSize: 11,
-    fontWeight: 700,
-    letterSpacing: 0.5,
-    background: isGet ? "rgba(92,158,74,0.12)" : "rgba(192,120,40,0.12)",
-    color: isGet ? "#5C9E4A" : "#C07828",
-    border: `1.5px solid ${isGet ? "rgba(92,158,74,0.3)" : "rgba(192,120,40,0.3)"}`,
-    marginRight: 8,
-    flexShrink: 0,
-  };
-}
-
-function typeBadge(type: string): React.CSSProperties {
-  const isOpenAI = type === "openai";
-  const isAnthropic = type === "anthropic";
-  return {
-    display: "inline-block",
-    padding: "2px 8px",
-    borderRadius: 8,
-    fontSize: 11,
-    fontWeight: 600,
-    background: isOpenAI
-      ? "rgba(80,140,200,0.12)"
-      : isAnthropic
-      ? "rgba(200,100,50,0.12)"
-      : "rgba(168,100,40,0.12)",
-    color: isOpenAI ? "#4A7EB0" : isAnthropic ? "#B05A28" : "#8B5E3C",
-    border: `1.5px solid ${
-      isOpenAI ? "rgba(80,140,200,0.25)" : isAnthropic ? "rgba(200,100,50,0.25)" : "rgba(168,100,40,0.25)"
-    }`,
-    flexShrink: 0,
-  };
-}
-
-function modelCard(provider: string): React.CSSProperties {
-  const isOpenAI = provider === "openai";
-  const isAnthropic = provider === "anthropic";
-  return {
-    background: "#FFFAF3",
-    border: `1.5px solid ${isOpenAI ? "rgba(80,140,200,0.2)" : isAnthropic ? "rgba(200,100,50,0.2)" : "rgba(168,100,40,0.2)"}`,
-    borderRadius: 12,
-    padding: "12px 16px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  };
-}
-
-function stepCircle(index: number): React.CSSProperties {
-  const colors = [
-    "linear-gradient(135deg, #C8843A, #A05C2A)",
-    "linear-gradient(135deg, #D4A050, #B07830)",
-    "linear-gradient(135deg, #8B9E4A, #6B7E2A)",
-    "linear-gradient(135deg, #A06080, #805060)",
-  ];
-  return {
-    width: 34,
-    height: 34,
-    borderRadius: "50%",
-    background: colors[index % colors.length],
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: 14,
-    fontWeight: 800,
-    color: "#fff",
-    flexShrink: 0,
-    boxShadow: "0 3px 10px rgba(168,100,40,0.25)",
-  };
+function getProviderLabel(provider: string): string {
+  if (provider === "openai") return "OpenAI";
+  if (provider === "anthropic") return "Anthropic";
+  if (provider === "openrouter") return "OpenRouter";
+  return provider.split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
 }
 
 function fallbackCopy(text: string) {
@@ -319,30 +44,36 @@ function useCopyState() {
   return { copied, copy };
 }
 
-function getProvider(model: ApiModel): string {
-  const owner = model.owned_by?.toLowerCase();
-  if (owner === "openai" || model.id.startsWith("gpt-") || model.id.startsWith("o3") || model.id.startsWith("o4")) return "openai";
-  if (owner === "anthropic" || model.id.startsWith("claude-")) return "anthropic";
-  return owner || "openrouter";
-}
-
-function getProviderLabel(provider: string): string {
-  if (provider === "openai") return "OpenAI";
-  if (provider === "anthropic") return "Anthropic";
-  if (provider === "openrouter") return "OpenRouter";
-  return provider
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-function SectionTitle({ icon, text }: { icon: string; text: string }) {
+function StarDivider({ title }: { title: string }) {
   return (
-    <div style={sectionHeader}>
-      <span style={{ fontSize: 16 }}>{icon}</span>
-      <span style={sectionTitle}>{text}</span>
-      <div style={sectionDivider} />
-      <span style={{ fontSize: 14 }}>🐾</span>
+    <div style={{
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      margin: "0 0 24px",
+    }}>
+      <span style={{ color: "#C8943A", fontSize: 18 }}>★</span>
+      <span style={{ color: "#C8943A", fontSize: 12 }}>✦</span>
+      <div style={{
+        flex: 1,
+        height: 1,
+        background: "repeating-linear-gradient(90deg,#E0C080 0,#E0C080 5px,transparent 5px,transparent 10px)",
+      }} />
+      <h2 style={{
+        fontSize: 20,
+        fontWeight: 800,
+        color: "#8B5E3C",
+        margin: 0,
+        whiteSpace: "nowrap",
+        fontFamily: "'Georgia', serif",
+      }}>{title}</h2>
+      <div style={{
+        flex: 1,
+        height: 1,
+        background: "repeating-linear-gradient(90deg,#E0C080 0,#E0C080 5px,transparent 5px,transparent 10px)",
+      }} />
+      <span style={{ color: "#C8943A", fontSize: 12 }}>✦</span>
+      <span style={{ color: "#C8943A", fontSize: 18 }}>★</span>
     </div>
   );
 }
@@ -351,24 +82,20 @@ export default function App() {
   const [online, setOnline] = useState<boolean | null>(null);
   const [models, setModels] = useState<ApiModel[]>([]);
   const [modelsLoading, setModelsLoading] = useState(true);
-  const [modelsError, setModelsError] = useState<string | null>(null);
   const [modelSearch, setModelSearch] = useState("");
   const [expandedProviders, setExpandedProviders] = useState<Record<string, boolean>>({});
-  const { copied, copy } = useCopyState();
-  const baseUrl = window.location.origin;
-
   const [cacheAtDepthEnabled, setCacheAtDepthEnabled] = useState<boolean | null>(null);
   const [settingsKeyInput, setSettingsKeyInput] = useState("");
   const [settingsShowKey, setSettingsShowKey] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const settingsKeyRef = useRef<HTMLInputElement>(null);
+  const { copied, copy } = useCopyState();
+  const baseUrl = window.location.origin;
 
   useEffect(() => {
-    const check = () =>
-      fetch("/api/healthz")
-        .then((r) => setOnline(r.ok))
-        .catch(() => setOnline(false));
+    const check = () => fetch("/api/healthz").then((r) => setOnline(r.ok)).catch(() => setOnline(false));
     check();
     const interval = setInterval(check, 30000);
     return () => clearInterval(interval);
@@ -377,127 +104,59 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/v1/models", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Unable to fetch models (${response.status})`);
-        const payload = (await response.json()) as { data?: ApiModel[] };
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`${r.status}`);
+        const payload = (await r.json()) as { data?: ApiModel[] };
         const nextModels = payload.data ?? [];
         setModels(nextModels);
-        setExpandedProviders((current) => {
-          const next = { ...current };
-          for (const model of nextModels) {
-            const provider = getProvider(model);
-            if (next[provider] === undefined) next[provider] = provider === "openrouter";
+        setExpandedProviders((cur) => {
+          const next = { ...cur };
+          for (const m of nextModels) {
+            const p = getProvider(m);
+            if (next[p] === undefined) next[p] = false;
           }
           return next;
         });
         setModelsError(null);
       })
-      .catch((error) => {
-        if (error.name !== "AbortError") setModelsError(error.message || "Unable to fetch models");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setModelsLoading(false);
-      });
+      .catch((e) => { if (e.name !== "AbortError") setModelsError(e.message); })
+      .finally(() => { if (!controller.signal.aborted) setModelsLoading(false); });
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    fetch("/api/settings")
-      .then((r) => r.json())
-      .then((data) => setCacheAtDepthEnabled(data.cacheAtDepthEnabled ?? true))
-      .catch(() => setCacheAtDepthEnabled(true));
+    fetch("/api/settings").then((r) => r.json()).then((d) => setCacheAtDepthEnabled(d.cacheAtDepthEnabled ?? true)).catch(() => setCacheAtDepthEnabled(true));
   }, []);
 
   const handleToggleCacheAtDepth = useCallback(async () => {
-    if (!settingsKeyInput.trim()) {
-      setSettingsShowKey(true);
-      setTimeout(() => settingsKeyRef.current?.focus(), 50);
-      return;
-    }
-    setSettingsSaving(true);
-    setSettingsError(null);
+    if (!settingsKeyInput.trim()) { setSettingsShowKey(true); setTimeout(() => settingsKeyRef.current?.focus(), 50); return; }
+    setSettingsSaving(true); setSettingsError(null);
     try {
       const next = !cacheAtDepthEnabled;
-      const resp = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${settingsKeyInput.trim()}` },
-        body: JSON.stringify({ cacheAtDepthEnabled: next }),
-      });
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err?.error?.message || `Request failed (${resp.status})`);
-      }
+      const resp = await fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${settingsKeyInput.trim()}` }, body: JSON.stringify({ cacheAtDepthEnabled: next }) });
+      if (!resp.ok) { const err = await resp.json().catch(() => ({})); throw new Error(err?.error?.message || `Request failed (${resp.status})`); }
       const data = await resp.json();
-      setCacheAtDepthEnabled(data.cacheAtDepthEnabled);
-      setSettingsShowKey(false);
-    } catch (e: any) {
-      setSettingsError(e.message || "Failed to update setting");
-    } finally {
-      setSettingsSaving(false);
-    }
+      setCacheAtDepthEnabled(data.cacheAtDepthEnabled); setSettingsShowKey(false);
+    } catch (e: any) { setSettingsError(e.message || "Failed to update setting"); }
+    finally { setSettingsSaving(false); }
   }, [cacheAtDepthEnabled, settingsKeyInput]);
 
   const groupedModels = useMemo(() => {
     const query = modelSearch.trim().toLowerCase();
-    const filtered = query
-      ? models.filter((model) => {
-          const provider = getProvider(model);
-          return (
-            model.id.toLowerCase().includes(query) ||
-            model.name?.toLowerCase().includes(query) ||
-            getProviderLabel(provider).toLowerCase().includes(query)
-          );
-        })
-      : models;
-
+    const filtered = query ? models.filter((m) => m.id.toLowerCase().includes(query) || m.name?.toLowerCase().includes(query) || getProviderLabel(getProvider(m)).toLowerCase().includes(query)) : models;
     const groups = new Map<string, ApiModel[]>();
-    for (const model of filtered) {
-      const provider = getProvider(model);
-      const list = groups.get(provider) ?? [];
-      list.push(model);
-      groups.set(provider, list);
-    }
-
-    return Array.from(groups.entries())
-      .map(([provider, providerModels]) => ({
-        provider,
-        label: getProviderLabel(provider),
-        models: providerModels.sort((a, b) => a.id.localeCompare(b.id)),
-      }))
-      .sort((a, b) => {
-        const preferred = ["openrouter", "openai", "anthropic"];
-        const aIndex = preferred.indexOf(a.provider);
-        const bIndex = preferred.indexOf(b.provider);
-        if (aIndex !== -1 || bIndex !== -1) {
-          return (aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex) - (bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex);
-        }
-        return a.label.localeCompare(b.label);
-      });
+    for (const m of filtered) { const p = getProvider(m); groups.set(p, [...(groups.get(p) ?? []), m]); }
+    return Array.from(groups.entries()).map(([provider, ms]) => ({ provider, label: getProviderLabel(provider), models: ms.sort((a, b) => a.id.localeCompare(b.id)) })).sort((a, b) => { const order = ["openrouter", "openai", "anthropic"]; const ai = order.indexOf(a.provider); const bi = order.indexOf(b.provider); return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi); });
   }, [models, modelSearch]);
 
   const toggleProvider = useCallback((provider: string) => {
-    setExpandedProviders((current) => ({ ...current, [provider]: !current[provider] }));
+    setExpandedProviders((cur) => ({ ...cur, [provider]: !cur[provider] }));
   }, []);
 
   const endpoints = [
-    {
-      method: "GET",
-      path: "/v1/models",
-      type: "openrouter",
-      desc: "List available OpenRouter models fetched live from the upstream model catalog. OpenAI-compatible format.",
-    },
-    {
-      method: "POST",
-      path: "/v1/chat/completions",
-      type: "openrouter",
-      desc: "OpenAI Chat Completions API. Supports OpenRouter model IDs plus the existing GPT and Claude aliases.",
-    },
-    {
-      method: "POST",
-      path: "/v1/messages",
-      type: "anthropic",
-      desc: "Anthropic Messages API (native format). Supports both Claude and OpenAI models with automatic conversion.",
-    },
+    { method: "GET", path: "/v1/models", type: "openrouter", desc: "List live OpenRouter models in OpenAI-compatible format." },
+    { method: "POST", path: "/v1/chat/completions", type: "openrouter", desc: "Chat Completions — supports all OpenRouter, GPT, and Claude model IDs." },
+    { method: "POST", path: "/v1/messages", type: "anthropic", desc: "Native Anthropic Messages API with automatic model conversion." },
   ];
 
   const curlExample = `curl ${baseUrl}/v1/models \\
@@ -506,139 +165,212 @@ export default function App() {
 curl ${baseUrl}/v1/chat/completions \\
   -H "Authorization: Bearer YOUR_PROXY_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{
-    "model": "openrouter/auto",
-    "messages": [{"role":"user","content":"Hello!"}]
-  }'
+  -d '{"model":"openrouter/auto","messages":[{"role":"user","content":"Hello!"}]}'`;
 
-curl ${baseUrl}/v1/chat/completions \\
-  -H "Authorization: Bearer YOUR_PROXY_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "meta-llama/llama-3.3-70b-instruct",
-    "messages": [{"role":"user","content":"Hello from OpenRouter!"}]
-  }'`;
-
-  const steps = [
-    {
-      title: "Set Base URL",
-      desc: `In CherryStudio, go to Settings > AI Providers > Add Custom. Set Base URL to: ${baseUrl}/v1`,
-    },
-    {
-      title: "Choose Provider Type",
-      desc: "Select 'OpenAI-compatible' and use /v1/chat/completions for OpenRouter models.",
-    },
-    {
-      title: "Enter API Key",
-      desc: "Set your PROXY_API_KEY as the API key. This is the secret key configured on the server.",
-    },
-    {
-      title: "Pick Any Model",
-      desc: "Select a model from the live OpenRouter list. Model IDs like openrouter/auto or meta-llama/... are sent through the managed integration.",
-    },
-  ];
+  const providerColors: Record<string, { bg: string; border: string; badge: string; text: string; icon: string }> = {
+    openrouter: { bg: "#FFF8EC", border: "#E8C87A", badge: "#F5E0A0", text: "#8B6020", icon: "🔀" },
+    openai: { bg: "#EEF6FF", border: "#A8CCF0", badge: "#C8E4F8", text: "#2A5A8B", icon: "🤖" },
+    anthropic: { bg: "#FFF2EC", border: "#E8B890", badge: "#F8D8C0", text: "#8B4020", icon: "🧠" },
+  };
 
   return (
-    <div style={page}>
-      <div style={container}>
-        {/* Header */}
-        <header style={headerStyle}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <div style={logo}>🐻</div>
-            <div>
-              <h1 style={titleStyle}>Retlip</h1>
-              <p style={subtitleStyle}>OpenRouter-Compatible AI Proxy 🍯</p>
-            </div>
-          </div>
-          <div style={statusTextStyle(!!online)}>
-            <span style={statusDot(!!online)} />
-            {online === null ? "Checking..." : online ? "Online" : "Offline"}
-          </div>
-        </header>
+    <div style={{ background: "#F0D9A8", minHeight: "100vh", padding: "20px 16px 40px", fontFamily: "'Inter', -apple-system, sans-serif" }}>
+      {/* Page card */}
+      <div style={{ maxWidth: 860, margin: "0 auto", background: "#FFFBF0", borderRadius: 24, overflow: "hidden", boxShadow: "0 8px 40px rgba(140,90,30,0.15)" }}>
 
-        {/* Connection Details */}
-        <section style={section}>
-          <SectionTitle icon="🔗" text="Connection Details" />
-          <div style={card}>
-            <div style={row}>
-              <div style={{ flex: 1 }}>
-                <div style={label}>Base URL</div>
-                <div style={value}>{baseUrl}/v1</div>
-              </div>
-              <button style={copyBtnStyle(copied === "baseurl")} onClick={() => copy(`${baseUrl}/v1`, "baseurl")}>
-                {copied === "baseurl" ? "✓ Copied!" : "Copy"}
+        {/* ─── NAV ─── */}
+        <nav style={{ background: "#FDF7E4", borderBottom: "1.5px solid #EDD8A0", padding: "14px 28px", display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginRight: "auto" }}>
+            <div style={{ width: 34, height: 34, background: "linear-gradient(135deg,#C8843A,#9B5C20)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, boxShadow: "0 3px 8px rgba(160,80,20,0.3)" }}>🐻</div>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#6B3E1A", fontFamily: "'Georgia', serif" }}>Retlip</span>
+          </div>
+          <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
+            {["Home", "Docs", "Models", "Status"].map((link) => (
+              <a key={link} href="#" style={{ fontSize: 13, fontWeight: 600, color: "#8B6040", textDecoration: "none" }}>{link}</a>
+            ))}
+          </div>
+          <a
+            href="#"
+            style={{ marginLeft: 8, background: "#8B5E3C", color: "#fff", border: "none", borderRadius: 20, padding: "8px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, boxShadow: "0 3px 10px rgba(140,80,30,0.3)" }}
+          >
+            Connect 🐾
+          </a>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: 8, fontSize: 12, fontWeight: 600, color: online ? "#5C9E4A" : "#D05050" }}>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: online ? "#5C9E4A" : "#D05050", display: "inline-block", boxShadow: online ? "0 0 6px rgba(92,158,74,0.6)" : "0 0 6px rgba(208,80,80,0.6)" }} />
+            {online === null ? "…" : online ? "Online" : "Offline"}
+          </div>
+        </nav>
+
+        {/* ─── HERO ─── */}
+        <div style={{ background: "linear-gradient(160deg,#F5E4B4 0%,#F0D898 100%)", padding: "40px 40px 36px", display: "flex", alignItems: "center", gap: 20, position: "relative", overflow: "hidden" }}>
+          {/* Left content */}
+          <div style={{ flex: "0 0 auto", maxWidth: 340 }}>
+            <h1 style={{ fontSize: 38, fontWeight: 900, color: "#5C3010", margin: "0 0 10px", fontFamily: "'Georgia', serif", lineHeight: 1.15 }}>
+              Welcome to<br />Retlip! 🐻
+            </h1>
+            <p style={{ fontSize: 15, color: "#8B6030", margin: "0 0 24px", lineHeight: 1.5 }}>
+              Your cozy OpenRouter-compatible AI proxy — sweet, simple, and always online!
+            </p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <button
+                onClick={() => document.getElementById("features")?.scrollIntoView({ behavior: "smooth" })}
+                style={{ background: "#8B5E3C", color: "#fff", border: "none", borderRadius: 24, padding: "12px 26px", fontSize: 14, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(140,80,30,0.35)" }}
+              >
+                Get Started
+              </button>
+              <button
+                onClick={() => document.getElementById("docs")?.scrollIntoView({ behavior: "smooth" })}
+                style={{ background: "transparent", color: "#8B5E3C", border: "2px solid #C8943A", borderRadius: 24, padding: "12px 24px", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+              >
+                Learn More
               </button>
             </div>
           </div>
-          <div style={card}>
-            <div style={row}>
-              <div style={{ flex: 1 }}>
-                <div style={label}>Auth Header</div>
-                <div style={value}>{"Authorization: Bearer <PROXY_API_KEY>"}</div>
-              </div>
-              <button style={copyBtnStyle(copied === "auth")} onClick={() => copy("Authorization: Bearer <PROXY_API_KEY>", "auth")}>
-                {copied === "auth" ? "✓ Copied!" : "Copy"}
-              </button>
-            </div>
-          </div>
-        </section>
 
-        {/* Server Settings */}
-        <section style={section}>
-          <SectionTitle icon="⚙️" text="Server Settings" />
-          <div style={card}>
-            <div style={{ ...row, alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "#5C3D1E", marginBottom: 4 }}>Cache at Depth</div>
-                <div style={{ fontSize: 12, color: "#A07850", lineHeight: 1.6 }}>
-                  When off,{" "}
-                  <code style={{ background: "#FFF3DC", padding: "1px 6px", borderRadius: 5, fontFamily: "monospace", color: "#8B5500" }}>
-                    cacheAtDepth
-                  </code>{" "}
-                  in requests is ignored. Existing{" "}
-                  <code style={{ background: "#FFF3DC", padding: "1px 6px", borderRadius: 5, fontFamily: "monospace", color: "#8B5500" }}>
-                    cache_control
-                  </code>{" "}
-                  blocks are kept as-is.
+          {/* Right illustration area */}
+          <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", alignItems: "flex-end", gap: 0, position: "relative", minHeight: 140 }}>
+            {/* Clouds */}
+            <div style={{ position: "absolute", top: 0, right: 60, fontSize: 28, opacity: 0.6 }}>☁️</div>
+            <div style={{ position: "absolute", top: 10, right: 160, fontSize: 20, opacity: 0.5 }}>☁️</div>
+            {/* Hearts */}
+            <div style={{ position: "absolute", top: 4, right: 30, fontSize: 14, color: "#E07070" }}>❤️</div>
+            <div style={{ position: "absolute", top: 20, right: 100, fontSize: 10, color: "#E07070" }}>💕</div>
+            {/* Big bear */}
+            <div style={{ fontSize: 90, lineHeight: 1, filter: "drop-shadow(2px 4px 6px rgba(100,50,0,0.2))" }}>🐻</div>
+            {/* Small bear */}
+            <div style={{ fontSize: 56, lineHeight: 1, marginLeft: -12, marginBottom: -4, filter: "drop-shadow(2px 4px 4px rgba(100,50,0,0.15))" }}>🐨</div>
+            {/* Honey pot */}
+            <div style={{ position: "absolute", bottom: 0, right: 80, fontSize: 28 }}>🍯</div>
+          </div>
+        </div>
+
+        {/* Inner sections padding */}
+        <div style={{ padding: "32px 32px 0" }}>
+
+          {/* ─── OUR FEATURES ─── */}
+          <section id="features" style={{ marginBottom: 32 }}>
+            <StarDivider title="Our Features" />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 0 }}>
+              {[
+                { icon: "🔗", label: "Easy Connect", desc: "Base URL + API key — plug into any OpenAI-compatible client in seconds." },
+                { icon: "✨", label: "Live Models", desc: "Browse hundreds of live OpenRouter, GPT, and Claude models in real-time." },
+                { icon: "🛡️", label: "Secure Proxy", desc: "Cache at depth, auth headers, and full OpenRouter integration built-in." },
+              ].map((f, i) => (
+                <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", padding: "4px 20px 20px" }}>
+                  <div style={{ fontSize: 48, marginBottom: 10, filter: "drop-shadow(1px 2px 4px rgba(100,50,0,0.15))" }}>{f.icon}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#6B3E1A", marginBottom: 6 }}>{f.label}</div>
+                  <div style={{ width: "70%", height: 2, background: "repeating-linear-gradient(90deg,#E0C080 0,#E0C080 5px,transparent 5px,transparent 10px)", marginBottom: 10 }} />
+                  <div style={{ fontSize: 12, color: "#A07850", lineHeight: 1.5 }}>{f.desc}</div>
                 </div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
-                <button
-                  onClick={handleToggleCacheAtDepth}
-                  disabled={settingsSaving || cacheAtDepthEnabled === null}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    background: cacheAtDepthEnabled ? "rgba(92,158,74,0.12)" : "rgba(208,80,80,0.1)",
-                    border: `1.5px solid ${cacheAtDepthEnabled ? "rgba(92,158,74,0.35)" : "rgba(208,80,80,0.3)"}`,
-                    borderRadius: 10,
-                    padding: "8px 16px",
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: cacheAtDepthEnabled ? "#5C9E4A" : "#D05050",
-                    cursor: settingsSaving || cacheAtDepthEnabled === null ? "not-allowed" : "pointer",
-                    opacity: settingsSaving || cacheAtDepthEnabled === null ? 0.6 : 1,
-                    transition: "all 0.2s",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
-                      background: cacheAtDepthEnabled ? "#5C9E4A" : "#D05050",
-                      boxShadow: cacheAtDepthEnabled ? "0 0 6px rgba(92,158,74,0.6)" : "0 0 6px rgba(208,80,80,0.6)",
-                      display: "inline-block",
-                    }}
-                  />
-                  {cacheAtDepthEnabled === null ? "Loading..." : cacheAtDepthEnabled ? "Enabled" : "Disabled"}
-                </button>
-              </div>
+              ))}
             </div>
+          </section>
+
+          {/* ─── CONNECTION DETAILS (under features) ─── */}
+          <section style={{ marginBottom: 32 }}>
+            <StarDivider title="Connection Details" />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              {[
+                { lbl: "Base URL", val: `${baseUrl}/v1`, key: "baseurl", copy: `${baseUrl}/v1` },
+                { lbl: "Auth Header", val: "Authorization: Bearer <KEY>", key: "auth", copy: "Authorization: Bearer <PROXY_API_KEY>" },
+              ].map((item) => (
+                <div key={item.key} style={{ background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 16, padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, boxShadow: "0 2px 6px rgba(168,100,30,0.07)" }}>
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: "#A07850", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>{item.lbl}</div>
+                    <div style={{ fontSize: 13, color: "#6B3E1A", fontFamily: "monospace", wordBreak: "break-all" }}>{item.val}</div>
+                  </div>
+                  <button onClick={() => copy(item.copy, item.key)} style={{ background: copied === item.key ? "rgba(92,158,74,0.15)" : "#FFF3DC", border: `1.5px solid ${copied === item.key ? "rgba(92,158,74,0.4)" : "#E0C070"}`, borderRadius: 10, padding: "6px 14px", fontSize: 12, fontWeight: 700, color: copied === item.key ? "#5C9E4A" : "#8B5E3C", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {copied === item.key ? "✓ Done!" : "Copy"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* ─── MODEL GALLERY ─── */}
+          <section style={{ marginBottom: 32 }}>
+            <StarDivider title="Model Gallery" />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+              {[
+                { provider: "openrouter", count: groupedModels.find((g) => g.provider === "openrouter")?.models.length ?? "—", topModel: "openrouter/auto" },
+                { provider: "openai", count: groupedModels.find((g) => g.provider === "openai")?.models.length ?? "—", topModel: "gpt-4o" },
+                { provider: "anthropic", count: groupedModels.find((g) => g.provider === "anthropic")?.models.length ?? "—", topModel: "claude-3-5-sonnet" },
+              ].map((tile) => {
+                const c = providerColors[tile.provider] ?? providerColors.openrouter;
+                return (
+                  <div key={tile.provider} style={{ background: c.bg, border: `1.5px solid ${c.border}`, borderRadius: 16, padding: "20px 16px", textAlign: "center", boxShadow: "0 3px 12px rgba(140,80,20,0.08)" }}>
+                    <div style={{ fontSize: 44, marginBottom: 8 }}>{c.icon}</div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: c.text, marginBottom: 4 }}>{getProviderLabel(tile.provider)}</div>
+                    <div style={{ display: "inline-block", background: c.badge, color: c.text, borderRadius: 10, padding: "2px 10px", fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                      {modelsLoading ? "..." : `${tile.count} models`}
+                    </div>
+                    <div style={{ fontSize: 11, color: c.text, fontFamily: "monospace", opacity: 0.75 }}>{tile.topModel}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* ─── LATEST UPDATES ─── */}
+        <div style={{ padding: "0 32px", marginBottom: 0 }}>
+          <section id="docs" style={{ marginBottom: 32 }}>
+            <StarDivider title="Latest Updates" />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              {[
+                {
+                  icon: "⚙️",
+                  title: "Server Settings",
+                  subtitle: cacheAtDepthEnabled === null ? "Loading…" : cacheAtDepthEnabled ? "Cache at Depth: Enabled" : "Cache at Depth: Disabled",
+                  btnLabel: cacheAtDepthEnabled ? "Disable" : "Enable",
+                  btnFilled: true,
+                  onClick: handleToggleCacheAtDepth,
+                },
+                {
+                  icon: "⚡",
+                  title: "Quick Test",
+                  subtitle: "Try the API right now with curl",
+                  btnLabel: copied === "curl" ? "✓ Copied!" : "Copy curl",
+                  btnFilled: false,
+                  onClick: () => copy(curlExample, "curl"),
+                },
+              ].map((card, i) => (
+                <div key={i} style={{ background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 16, padding: "16px 18px", display: "flex", alignItems: "center", gap: 14, boxShadow: "0 2px 8px rgba(168,100,30,0.07)" }}>
+                  <div style={{ width: 48, height: 48, borderRadius: 14, background: "linear-gradient(135deg,#E8C070,#C89030)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0, boxShadow: "0 3px 8px rgba(160,90,20,0.2)" }}>
+                    {card.icon}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "#6B3E1A", marginBottom: 3 }}>{card.title}</div>
+                    <div style={{ fontSize: 12, color: "#A07850" }}>{card.subtitle}</div>
+                  </div>
+                  <button
+                    onClick={card.onClick}
+                    disabled={settingsSaving && i === 0}
+                    style={{
+                      background: card.btnFilled ? "#8B5E3C" : "transparent",
+                      color: card.btnFilled ? "#fff" : "#8B5E3C",
+                      border: card.btnFilled ? "none" : "2px solid #C8943A",
+                      borderRadius: 16,
+                      padding: "7px 16px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
+                      boxShadow: card.btnFilled ? "0 3px 8px rgba(140,80,30,0.3)" : "none",
+                      opacity: settingsSaving && i === 0 ? 0.6 : 1,
+                    }}
+                  >
+                    {i === 0 && settingsSaving ? "Saving…" : card.btnLabel}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Settings key input */}
             {settingsShowKey && (
-              <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ fontSize: 12, color: "#A07850", fontWeight: 500 }}>Enter your Proxy API Key to save changes:</div>
+              <div style={{ marginTop: 12, background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 14, padding: "14px 16px" }}>
+                <div style={{ fontSize: 12, color: "#A07850", fontWeight: 600, marginBottom: 8 }}>Enter your Proxy API Key to save changes:</div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <input
                     ref={settingsKeyRef}
@@ -647,105 +379,80 @@ curl ${baseUrl}/v1/chat/completions \\
                     onChange={(e) => setSettingsKeyInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleToggleCacheAtDepth()}
                     placeholder="PROXY_API_KEY"
-                    style={{ ...searchInput, marginBottom: 0, flex: 1 }}
+                    style={{ flex: 1, background: "#FFFBF0", border: "1.5px solid #E0C070", borderRadius: 10, padding: "10px 12px", color: "#5C3010", fontSize: 13, outline: "none" }}
                   />
-                  <button
-                    onClick={handleToggleCacheAtDepth}
-                    disabled={settingsSaving || !settingsKeyInput.trim()}
-                    style={{
-                      background: "linear-gradient(135deg, #C8843A, #A05C2A)",
-                      border: "none",
-                      borderRadius: 10,
-                      padding: "0 18px",
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "#fff",
-                      cursor: settingsSaving || !settingsKeyInput.trim() ? "not-allowed" : "pointer",
-                      opacity: settingsSaving || !settingsKeyInput.trim() ? 0.5 : 1,
-                      whiteSpace: "nowrap",
-                      boxShadow: "0 3px 10px rgba(168,100,40,0.25)",
-                    }}
-                  >
+                  <button onClick={handleToggleCacheAtDepth} disabled={settingsSaving || !settingsKeyInput.trim()} style={{ background: "#8B5E3C", color: "#fff", border: "none", borderRadius: 10, padding: "0 18px", fontSize: 13, fontWeight: 700, cursor: settingsSaving || !settingsKeyInput.trim() ? "not-allowed" : "pointer", opacity: settingsSaving || !settingsKeyInput.trim() ? 0.5 : 1, boxShadow: "0 3px 8px rgba(140,80,30,0.3)" }}>
                     {settingsSaving ? "Saving…" : "Confirm"}
                   </button>
                 </div>
+                {settingsError && <div style={{ marginTop: 8, fontSize: 12, color: "#D05050", fontWeight: 500 }}>{settingsError}</div>}
               </div>
             )}
-            {settingsError && (
-              <div style={{ marginTop: 10, fontSize: 12, color: "#D05050", fontWeight: 500 }}>{settingsError}</div>
-            )}
-          </div>
-        </section>
+          </section>
+        </div>
 
-        {/* API Endpoints */}
-        <section style={section}>
-          <SectionTitle icon="🌿" text="API Endpoints" />
-          {endpoints.map((ep) => (
-            <div key={ep.path} style={card}>
-              <div style={row}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
-                    <span style={methodBadge(ep.method)}>{ep.method}</span>
-                    <span style={value}>{baseUrl}{ep.path}</span>
-                    <span style={typeBadge(ep.type)}>
-                      {ep.type === "openai" ? "OpenAI" : ep.type === "anthropic" ? "Anthropic" : "OpenRouter"}
-                    </span>
-                  </div>
-                  <div style={endpointDesc}>{ep.desc}</div>
+        {/* ─── API ENDPOINTS (horizontal cards) ─── */}
+        <div style={{ padding: "0 32px", marginBottom: 32 }}>
+          <StarDivider title="API Endpoints" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {endpoints.map((ep) => {
+              const c = providerColors[ep.type] ?? providerColors.openrouter;
+              return (
+                <div key={ep.path} style={{ background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 16, padding: "14px 18px", display: "flex", alignItems: "center", gap: 14, boxShadow: "0 2px 6px rgba(168,100,30,0.06)" }}>
+                  <span style={{ background: ep.method === "GET" ? "rgba(92,158,74,0.15)" : "rgba(192,110,40,0.15)", color: ep.method === "GET" ? "#5C9E4A" : "#C07030", border: `1.5px solid ${ep.method === "GET" ? "rgba(92,158,74,0.35)" : "rgba(192,110,40,0.35)"}`, borderRadius: 8, padding: "3px 10px", fontSize: 11, fontWeight: 800, flexShrink: 0 }}>{ep.method}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 13, color: "#6B3E1A", flex: 1, minWidth: 0, wordBreak: "break-all" }}>{baseUrl}{ep.path}</span>
+                  <span style={{ background: c.badge, color: c.text, borderRadius: 8, padding: "2px 8px", fontSize: 11, fontWeight: 600, flexShrink: 0 }}>
+                    {ep.type === "openai" ? "OpenAI" : ep.type === "anthropic" ? "Anthropic" : "OpenRouter"}
+                  </span>
+                  <button onClick={() => copy(`${baseUrl}${ep.path}`, ep.path)} style={{ background: copied === ep.path ? "rgba(92,158,74,0.15)" : "#FFF3DC", border: `1.5px solid ${copied === ep.path ? "rgba(92,158,74,0.4)" : "#E0C070"}`, borderRadius: 10, padding: "5px 12px", fontSize: 12, fontWeight: 700, color: copied === ep.path ? "#5C9E4A" : "#8B5E3C", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {copied === ep.path ? "✓" : "Copy"}
+                  </button>
                 </div>
-                <button style={copyBtnStyle(copied === ep.path)} onClick={() => copy(`${baseUrl}${ep.path}`, ep.path)}>
-                  {copied === ep.path ? "✓ Copied!" : "Copy"}
-                </button>
-              </div>
-            </div>
-          ))}
-        </section>
+              );
+            })}
+          </div>
+        </div>
 
-        {/* Available Models */}
-        <section style={section}>
-          <SectionTitle icon="✨" text={`Available Models${models.length > 0 ? ` (${models.length})` : ""}`} />
+        {/* ─── MODEL BROWSER ─── */}
+        <div style={{ padding: "0 32px", marginBottom: 32 }}>
+          <StarDivider title={`Browse Models${models.length > 0 ? ` (${models.length})` : ""}`} />
           <input
-            style={searchInput}
             value={modelSearch}
-            onChange={(event) => setModelSearch(event.target.value)}
+            onChange={(e) => setModelSearch(e.target.value)}
             placeholder="🔍  Search models or providers..."
-            aria-label="Search models"
+            style={{ width: "100%", boxSizing: "border-box", background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 12, padding: "12px 14px", color: "#5C3010", fontSize: 13, outline: "none", marginBottom: 12 }}
           />
           {modelsLoading ? (
-            <div style={{ ...card, color: "#A07850", fontSize: 14 }}>🐻 Fetching models from OpenRouter...</div>
+            <div style={{ background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 14, padding: "16px 18px", color: "#A07850", fontSize: 14 }}>🐻 Fetching models from OpenRouter…</div>
           ) : modelsError ? (
-            <div style={{ ...card, color: "#D05050", fontSize: 14 }}>Unable to load models: {modelsError}</div>
+            <div style={{ background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 14, padding: "16px 18px", color: "#D05050", fontSize: 14 }}>Unable to load models: {modelsError}</div>
           ) : groupedModels.length === 0 ? (
-            <div style={{ ...card, color: "#A07850", fontSize: 14 }}>No models match your search.</div>
+            <div style={{ background: "#FFF8EC", border: "1.5px solid #EDD8A0", borderRadius: 14, padding: "16px 18px", color: "#A07850", fontSize: 14 }}>No models match your search.</div>
           ) : (
-            <div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {groupedModels.map((group) => {
+                const c = providerColors[group.provider] ?? providerColors.openrouter;
                 const expanded = expandedProviders[group.provider] ?? false;
                 return (
-                  <div key={group.provider} style={providerCardStyle}>
-                    <button style={providerHeader} onClick={() => toggleProvider(group.provider)}>
-                      <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                        <span style={{ color: "#C8943A", fontSize: 14, width: 16 }}>{expanded ? "▾" : "▸"}</span>
-                        <span style={{ fontWeight: 700, fontSize: 15, color: "#5C3D1E" }}>{group.label}</span>
-                        <span style={typeBadge(group.provider)}>{group.provider}</span>
+                  <div key={group.provider} style={{ background: c.bg, border: `1.5px solid ${c.border}`, borderRadius: 16, overflow: "hidden" }}>
+                    <button onClick={() => toggleProvider(group.provider)} style={{ width: "100%", background: "transparent", border: 0, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, cursor: "pointer", textAlign: "left" }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ fontSize: 20 }}>{c.icon}</span>
+                        <span style={{ fontWeight: 800, fontSize: 15, color: c.text }}>{group.label}</span>
+                        <span style={{ background: c.badge, color: c.text, borderRadius: 8, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{group.provider}</span>
                       </span>
-                      <span style={{ color: "#A07850", fontSize: 13, fontWeight: 500 }}>{group.models.length} models</span>
+                      <span style={{ color: c.text, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                        {group.models.length} models <span style={{ fontSize: 12 }}>{expanded ? "▾" : "▸"}</span>
+                      </span>
                     </button>
                     {expanded && (
-                      <div style={providerBody}>
-                        <div style={modelsGrid}>
-                          {group.models.map((model) => (
-                            <div key={model.id} style={modelCard(group.provider)}>
-                              <span style={{ minWidth: 0 }}>
-                                <span style={{ ...value, fontSize: 13, display: "block" }}>{model.id}</span>
-                                {model.name && model.name !== model.id && (
-                                  <span style={{ color: "#A07850", fontSize: 12, display: "block", marginTop: 3 }}>{model.name}</span>
-                                )}
-                              </span>
-                              <span style={typeBadge(group.provider)}>{group.label}</span>
-                            </div>
-                          ))}
-                        </div>
+                      <div style={{ borderTop: `1.5px dashed ${c.border}`, padding: "12px 18px 16px", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))", gap: 8 }}>
+                        {group.models.map((model) => (
+                          <div key={model.id} style={{ background: "#FFFBF0", border: `1.5px solid ${c.border}`, borderRadius: 10, padding: "10px 12px" }}>
+                            <div style={{ fontSize: 12, fontFamily: "monospace", color: "#6B3E1A", wordBreak: "break-all" }}>{model.id}</div>
+                            {model.name && model.name !== model.id && <div style={{ fontSize: 11, color: "#A07850", marginTop: 3 }}>{model.name}</div>}
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -753,38 +460,23 @@ curl ${baseUrl}/v1/chat/completions \\
               })}
             </div>
           )}
-        </section>
+        </div>
 
-        {/* CherryStudio Setup Guide */}
-        <section style={section}>
-          <SectionTitle icon="🍒" text="CherryStudio Setup Guide" />
-          <div style={card}>
-            {steps.map((step, i) => (
-              <div key={i} style={{ display: "flex", gap: 14, marginBottom: i < steps.length - 1 ? 22 : 0 }}>
-                <div style={stepCircle(i)}>{i + 1}</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#5C3D1E", marginBottom: 4 }}>{step.title}</div>
-                  <div style={{ fontSize: 13, color: "#A07850", lineHeight: 1.6 }}>{step.desc}</div>
-                </div>
+        {/* ─── FOOTER ─── */}
+        <footer style={{ background: "#FDF7E4", borderTop: "1.5px solid #EDD8A0", padding: "18px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <span style={{ fontSize: 12, color: "#C4A060" }}>© 2026 Retlip · Privacy Policy · Terms of Service</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#C4A060", fontSize: 13 }}>
+            <span>✦</span><span>★</span><span>→</span><span>🐾</span>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            {["f", "t", "ig"].map((s, i) => (
+              <div key={i} style={{ width: 30, height: 30, borderRadius: 8, background: "#8B5E3C", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: "#fff", fontWeight: 800, cursor: "pointer", boxShadow: "0 2px 6px rgba(140,80,30,0.25)" }}>
+                {["f", "𝕏", "ig"][i]}
               </div>
             ))}
           </div>
-        </section>
-
-        {/* Quick Test */}
-        <section style={section}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <SectionTitle icon="⚡" text="Quick Test (curl)" />
-            <button style={{ ...copyBtnStyle(copied === "curl"), marginLeft: 8 }} onClick={() => copy(curlExample, "curl")}>
-              {copied === "curl" ? "✓ Copied!" : "Copy All"}
-            </button>
-          </div>
-          <div style={codeBlock}>{curlExample}</div>
-        </section>
-
-        <footer style={footerStyle}>
-          🐻 Powered by Replit AI Integrations — OpenRouter · Express 5 · TypeScript 🍯
         </footer>
+
       </div>
     </div>
   );
