@@ -18,8 +18,6 @@ import {
   Bot,
   BrainCircuit,
   ArrowRight,
-  Gift,
-  Star,
 } from "lucide-react";
 
 /* ─────────────────── types ─────────────────── */
@@ -221,11 +219,6 @@ export default function App() {
     } catch (e: any) { setSaveError(e.message); }
     finally { setSaving(false); }
   }, [cacheEnabled, apiKey]);
-
-  const freeModels = useMemo(
-    () => models.filter((m) => m.id.includes(":free")).sort((a, b) => a.id.localeCompare(b.id)),
-    [models]
-  );
 
   const grouped = useMemo(() => {
     const q = modelSearch.trim().toLowerCase();
@@ -477,6 +470,7 @@ curl ${baseUrl}/v1/chat/completions \\
                     <div style={{ fontSize: 12, background: c.pill, color: c.text, borderRadius: 8, padding: "2px 10px", fontWeight: 600 }}>
                       {modelsLoading ? "loading…" : count !== undefined ? `${count} models` : "unavailable"}
                     </div>
+                    <div style={{ background: AMBER, color: "#FFFCF5", borderRadius: 7, padding: "2px 9px", fontSize: 10, fontWeight: 800, letterSpacing: 0.5 }}>ALL FREE</div>
                   </div>
                 );
               })}
@@ -591,6 +585,10 @@ curl ${baseUrl}/v1/chat/completions \\
           {/* ── MODEL BROWSER ── */}
           <section className="sec-pad">
             <SectionDivider title={`Browse Models${models.length > 0 ? ` (${models.length})` : ""}`} />
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, marginTop: -10 }}>
+              <div style={{ background: AMBER, color: "#FFFCF5", borderRadius: 8, padding: "3px 10px", fontSize: 11, fontWeight: 800, letterSpacing: 0.5 }}>ALL FREE</div>
+              <span style={{ fontSize: 12, color: MUTED }}>Every model is free to use — courtesy of the bear 🐻</span>
+            </div>
             <div style={{ position: "relative", marginBottom: 12 }}>
               <svg style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: MUTED }} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
               <input
@@ -624,6 +622,7 @@ curl ${baseUrl}/v1/chat/completions \\
                           <ProviderIcon provider={p} />
                         </div>
                         <span style={{ fontWeight: 700, fontSize: 14, color: c.text, flex: 1, textAlign: "left" }}>{label}</span>
+                        <span style={{ fontSize: 10, fontWeight: 800, background: AMBER, color: "#FFFCF5", borderRadius: 5, padding: "2px 7px", letterSpacing: 0.4 }}>FREE</span>
                         <span style={{ fontSize: 12, color: c.text, fontWeight: 500, background: c.pill, borderRadius: 6, padding: "2px 8px" }}>{ms.length}</span>
                         {isOpen ? <ChevronDown size={15} color={c.text} /> : <ChevronRight size={15} color={c.text} />}
                       </button>
@@ -632,8 +631,9 @@ curl ${baseUrl}/v1/chat/completions \\
                           <div className="model-list-scroll">
                             <div className="models-grid">
                               {ms.map((m) => (
-                                <div key={m.id} style={{ background: CARD_BG, border: `1px solid ${c.border}`, borderRadius: 9, padding: "9px 12px" }}>
-                                  <div style={{ fontSize: 11, fontFamily: "monospace", color: TEXT, wordBreak: "break-all", lineHeight: 1.4 }}>{m.id}</div>
+                                <div key={m.id} style={{ background: CARD_BG, border: `1px solid ${c.border}`, borderRadius: 9, padding: "9px 12px", position: "relative", overflow: "hidden" }}>
+                                  <div style={{ position: "absolute", top: 0, right: 0, background: AMBER, color: "#FFFCF5", fontSize: 8, fontWeight: 800, letterSpacing: 0.5, padding: "2px 6px", borderBottomLeftRadius: 6 }}>FREE</div>
+                                  <div style={{ fontSize: 11, fontFamily: "monospace", color: TEXT, wordBreak: "break-all", lineHeight: 1.4, paddingRight: 26 }}>{m.id}</div>
                                   {m.name && m.name !== m.id && <div style={{ fontSize: 10, color: MUTED, marginTop: 3 }}>{m.name}</div>}
                                 </div>
                               ))}
@@ -644,113 +644,6 @@ curl ${baseUrl}/v1/chat/completions \\
                     </div>
                   );
                 })}
-              </div>
-            )}
-          </section>
-
-          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
-
-          {/* ── FREE MODELS ── */}
-          <section className="sec-pad">
-            {/* Cute banner header */}
-            <div style={{
-              background: "linear-gradient(100deg, #FFF3D4 0%, #FFE8B4 50%, #FFF3D4 100%)",
-              border: `1.5px solid ${AMBER}`,
-              borderRadius: 16,
-              padding: "18px 22px",
-              marginBottom: 20,
-              display: "flex",
-              alignItems: "center",
-              gap: 16,
-              flexWrap: "wrap",
-            }}>
-              {/* Bear paw gift icon area */}
-              <div style={{ position: "relative", flexShrink: 0 }}>
-                <div style={{ width: 52, height: 52, background: AMBER, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Gift size={26} color="#FFFCF5" strokeWidth={1.8} />
-                </div>
-                <div style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, background: "#E84040", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Star size={9} fill="#FFFCF5" color="#FFFCF5" />
-                </div>
-              </div>
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: BROWN, marginBottom: 3, display: "flex", alignItems: "center", gap: 8 }}>
-                  Free models, from the bear
-                  {/* Small bear SVG inline */}
-                  <svg viewBox="0 0 28 28" width="22" height="22" aria-hidden>
-                    <circle cx="14" cy="16" r="9" fill="#C8843A" />
-                    <circle cx="8" cy="8" r="5" fill="#C8843A" />
-                    <circle cx="20" cy="8" r="5" fill="#C8843A" />
-                    <circle cx="8" cy="8" r="3" fill="#E8B468" />
-                    <circle cx="20" cy="8" r="3" fill="#E8B468" />
-                    <ellipse cx="14" cy="18" rx="5" ry="4" fill="#E8B468" />
-                    <circle cx="11" cy="14" r="2" fill="#3D200A" />
-                    <circle cx="17" cy="14" r="2" fill="#3D200A" />
-                    <circle cx="11.8" cy="13.2" r="0.8" fill="white" />
-                    <circle cx="17.8" cy="13.2" r="0.8" fill="white" />
-                    <ellipse cx="14" cy="17.5" rx="2.5" ry="1.5" fill="#8B4820" />
-                  </svg>
-                </div>
-                <div style={{ fontSize: 12, color: "#9B7830", lineHeight: 1.5 }}>
-                  {modelsLoading
-                    ? "Sniffing out the honey pot…"
-                    : freeModels.length > 0
-                    ? `${freeModels.length} totally free models, ready to use with no cost — just your API key!`
-                    : "No free models found right now — check back later!"}
-                </div>
-              </div>
-              {!modelsLoading && freeModels.length > 0 && (
-                <div style={{ background: "#FFFCF5", border: `1px solid ${AMBER}`, borderRadius: 10, padding: "6px 14px", fontSize: 12, fontWeight: 700, color: BROWN }}>
-                  {freeModels.length} free
-                </div>
-              )}
-            </div>
-
-            {/* Free model cards grid */}
-            {modelsLoading ? (
-              <div style={{ background: "#FFF8EC", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "16px", color: MUTED, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
-                <Gift size={14} color={MUTED} /> Sniffing out free models…
-              </div>
-            ) : freeModels.length === 0 ? (
-              <div style={{ background: "#FFF8EC", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "16px", color: MUTED, fontSize: 13, textAlign: "center" }}>
-                No free models available at the moment. The bear is working on it!
-              </div>
-            ) : (
-              <div style={{ maxHeight: 300, overflowY: "auto", scrollbarWidth: "thin" as const, scrollbarColor: `${BORDER} transparent` }}>
-                <div className="models-grid">
-                  {freeModels.map((m) => (
-                    <div
-                      key={m.id}
-                      style={{
-                        background: "#FFFCF5",
-                        border: `1.5px solid #E8D090`,
-                        borderRadius: 11,
-                        padding: "10px 13px",
-                        position: "relative",
-                        overflow: "hidden",
-                      }}
-                    >
-                      {/* Free ribbon */}
-                      <div style={{
-                        position: "absolute", top: 0, right: 0,
-                        background: AMBER, color: "#FFFCF5",
-                        fontSize: 9, fontWeight: 800, letterSpacing: 0.3,
-                        padding: "2px 7px",
-                        borderBottomLeftRadius: 7,
-                      }}>FREE</div>
-                      <div style={{ fontSize: 11, fontFamily: "monospace", color: TEXT, wordBreak: "break-all", lineHeight: 1.4, paddingRight: 28 }}>
-                        {m.id.replace(":free", "")}
-                      </div>
-                      {m.name && m.name !== m.id && (
-                        <div style={{ fontSize: 10, color: MUTED, marginTop: 3 }}>{m.name}</div>
-                      )}
-                      <div style={{ marginTop: 7, display: "flex", alignItems: "center", gap: 4 }}>
-                        <Gift size={10} color={AMBER} />
-                        <span style={{ fontSize: 10, color: "#9B7830", fontWeight: 600 }}>Free tier</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
           </section>
