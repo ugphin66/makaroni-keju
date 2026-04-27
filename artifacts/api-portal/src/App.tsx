@@ -18,6 +18,8 @@ import {
   Bot,
   BrainCircuit,
   ArrowRight,
+  Gift,
+  Star,
 } from "lucide-react";
 
 /* ─────────────────── types ─────────────────── */
@@ -220,6 +222,11 @@ export default function App() {
     finally { setSaving(false); }
   }, [cacheEnabled, apiKey]);
 
+  const freeModels = useMemo(
+    () => models.filter((m) => m.id.includes(":free")).sort((a, b) => a.id.localeCompare(b.id)),
+    [models]
+  );
+
   const grouped = useMemo(() => {
     const q = modelSearch.trim().toLowerCase();
     const filtered = q ? models.filter((m) => m.id.toLowerCase().includes(q) || m.name?.toLowerCase().includes(q) || providerLabel(getProvider(m)).toLowerCase().includes(q)) : models;
@@ -344,7 +351,7 @@ curl ${baseUrl}/v1/chat/completions \\
                     <ellipse cx="18" cy="21" rx="3" ry="2" fill="#8B4820" />
                   </svg>
                 </div>
-                <span style={{ fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: -0.4 }}>Retlip</span>
+                <span style={{ fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: -0.4 }}>BareBear</span>
               </div>
 
               {/* Desktop links */}
@@ -387,7 +394,7 @@ curl ${baseUrl}/v1/chat/completions \\
               {/* Left */}
               <div>
                 <h1 style={{ fontSize: 36, fontWeight: 900, color: TEXT, letterSpacing: -1, lineHeight: 1.15, marginBottom: 12 }}>
-                  Welcome to<br />Retlip.
+                  Welcome to<br />BareBear.
                 </h1>
                 <p style={{ fontSize: 15, color: MUTED, lineHeight: 1.6, marginBottom: 28, maxWidth: 320 }}>
                   Your cozy OpenRouter-compatible AI proxy — simple, secure, and always online.
@@ -643,6 +650,113 @@ curl ${baseUrl}/v1/chat/completions \\
 
           <div className="sec-divider" style={{ height: 1, background: BORDER }} />
 
+          {/* ── FREE MODELS ── */}
+          <section className="sec-pad">
+            {/* Cute banner header */}
+            <div style={{
+              background: "linear-gradient(100deg, #FFF3D4 0%, #FFE8B4 50%, #FFF3D4 100%)",
+              border: `1.5px solid ${AMBER}`,
+              borderRadius: 16,
+              padding: "18px 22px",
+              marginBottom: 20,
+              display: "flex",
+              alignItems: "center",
+              gap: 16,
+              flexWrap: "wrap",
+            }}>
+              {/* Bear paw gift icon area */}
+              <div style={{ position: "relative", flexShrink: 0 }}>
+                <div style={{ width: 52, height: 52, background: AMBER, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Gift size={26} color="#FFFCF5" strokeWidth={1.8} />
+                </div>
+                <div style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, background: "#E84040", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Star size={9} fill="#FFFCF5" color="#FFFCF5" />
+                </div>
+              </div>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: BROWN, marginBottom: 3, display: "flex", alignItems: "center", gap: 8 }}>
+                  Free models, from the bear
+                  {/* Small bear SVG inline */}
+                  <svg viewBox="0 0 28 28" width="22" height="22" aria-hidden>
+                    <circle cx="14" cy="16" r="9" fill="#C8843A" />
+                    <circle cx="8" cy="8" r="5" fill="#C8843A" />
+                    <circle cx="20" cy="8" r="5" fill="#C8843A" />
+                    <circle cx="8" cy="8" r="3" fill="#E8B468" />
+                    <circle cx="20" cy="8" r="3" fill="#E8B468" />
+                    <ellipse cx="14" cy="18" rx="5" ry="4" fill="#E8B468" />
+                    <circle cx="11" cy="14" r="2" fill="#3D200A" />
+                    <circle cx="17" cy="14" r="2" fill="#3D200A" />
+                    <circle cx="11.8" cy="13.2" r="0.8" fill="white" />
+                    <circle cx="17.8" cy="13.2" r="0.8" fill="white" />
+                    <ellipse cx="14" cy="17.5" rx="2.5" ry="1.5" fill="#8B4820" />
+                  </svg>
+                </div>
+                <div style={{ fontSize: 12, color: "#9B7830", lineHeight: 1.5 }}>
+                  {modelsLoading
+                    ? "Sniffing out the honey pot…"
+                    : freeModels.length > 0
+                    ? `${freeModels.length} totally free models, ready to use with no cost — just your API key!`
+                    : "No free models found right now — check back later!"}
+                </div>
+              </div>
+              {!modelsLoading && freeModels.length > 0 && (
+                <div style={{ background: "#FFFCF5", border: `1px solid ${AMBER}`, borderRadius: 10, padding: "6px 14px", fontSize: 12, fontWeight: 700, color: BROWN }}>
+                  {freeModels.length} free
+                </div>
+              )}
+            </div>
+
+            {/* Free model cards grid */}
+            {modelsLoading ? (
+              <div style={{ background: "#FFF8EC", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "16px", color: MUTED, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+                <Gift size={14} color={MUTED} /> Sniffing out free models…
+              </div>
+            ) : freeModels.length === 0 ? (
+              <div style={{ background: "#FFF8EC", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "16px", color: MUTED, fontSize: 13, textAlign: "center" }}>
+                No free models available at the moment. The bear is working on it!
+              </div>
+            ) : (
+              <div style={{ maxHeight: 300, overflowY: "auto", scrollbarWidth: "thin" as const, scrollbarColor: `${BORDER} transparent` }}>
+                <div className="models-grid">
+                  {freeModels.map((m) => (
+                    <div
+                      key={m.id}
+                      style={{
+                        background: "#FFFCF5",
+                        border: `1.5px solid #E8D090`,
+                        borderRadius: 11,
+                        padding: "10px 13px",
+                        position: "relative",
+                        overflow: "hidden",
+                      }}
+                    >
+                      {/* Free ribbon */}
+                      <div style={{
+                        position: "absolute", top: 0, right: 0,
+                        background: AMBER, color: "#FFFCF5",
+                        fontSize: 9, fontWeight: 800, letterSpacing: 0.3,
+                        padding: "2px 7px",
+                        borderBottomLeftRadius: 7,
+                      }}>FREE</div>
+                      <div style={{ fontSize: 11, fontFamily: "monospace", color: TEXT, wordBreak: "break-all", lineHeight: 1.4, paddingRight: 28 }}>
+                        {m.id.replace(":free", "")}
+                      </div>
+                      {m.name && m.name !== m.id && (
+                        <div style={{ fontSize: 10, color: MUTED, marginTop: 3 }}>{m.name}</div>
+                      )}
+                      <div style={{ marginTop: 7, display: "flex", alignItems: "center", gap: 4 }}>
+                        <Gift size={10} color={AMBER} />
+                        <span style={{ fontSize: 10, color: "#9B7830", fontWeight: 600 }}>Free tier</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
+
           {/* ── CODE SAMPLE ── */}
           <section className="sec-pad">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
@@ -658,7 +772,7 @@ curl ${baseUrl}/v1/chat/completions \\
 
           {/* ── FOOTER ── */}
           <footer style={{ background: "#FFF8EC", borderTop: `1px solid ${BORDER}`, padding: "18px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-            <span style={{ fontSize: 12, color: MUTED }}>© 2026 Retlip · Privacy Policy · Terms of Service</span>
+            <span style={{ fontSize: 12, color: MUTED }}>© 2026 BareBear · Privacy Policy · Terms of Service</span>
             <div style={{ display: "flex", alignItems: "center", gap: 6, color: MUTED }}>
               <svg width="10" height="10" viewBox="0 0 14 14" fill={AMBER}><polygon points="7,0 8.8,5.2 14,5.2 9.6,8.4 11.4,13.6 7,10.4 2.6,13.6 4.4,8.4 0,5.2 5.2,5.2" /></svg>
               <span style={{ fontSize: 12 }}>Powered by Replit AI</span>
