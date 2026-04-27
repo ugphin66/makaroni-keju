@@ -18,6 +18,8 @@ import {
   Bot,
   BrainCircuit,
   ArrowRight,
+  EyeOff,
+  Eye,
 } from "lucide-react";
 
 /* ─────────────────── types ─────────────────── */
@@ -172,9 +174,11 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+  const [maskUrl, setMaskUrl] = useState(false);
   const keyRef = useRef<HTMLInputElement>(null);
   const { copied, copy } = useCopy();
   const baseUrl = window.location.origin;
+  const displayUrl = maskUrl ? "https://barebearcave.ai" : baseUrl;
 
   useEffect(() => {
     const ping = () => fetch("/api/healthz").then((r) => setOnline(r.ok)).catch(() => setOnline(false));
@@ -236,10 +240,10 @@ export default function App() {
     { method: "POST", path: "/v1/messages", provider: "anthropic", desc: "Native Anthropic Messages API with automatic model conversion." },
   ];
 
-  const curlExample = `curl ${baseUrl}/v1/models \\
+  const curlExample = `curl ${displayUrl}/v1/models \\
   -H "Authorization: Bearer YOUR_PROXY_API_KEY"
 
-curl ${baseUrl}/v1/chat/completions \\
+curl ${displayUrl}/v1/chat/completions \\
   -H "Authorization: Bearer YOUR_PROXY_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"model":"openrouter/auto","messages":[{"role":"user","content":"Hello!"}]}'`;
@@ -435,10 +439,31 @@ curl ${baseUrl}/v1/chat/completions \\
 
           {/* ── CONNECTION DETAILS ── */}
           <section className="sec-pad">
-            <SectionDivider title="Connection Details" />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 18 }}>
+              <SectionDivider title="Connection Details" />
+              <button
+                onClick={() => setMaskUrl((v) => !v)}
+                style={{
+                  display: "flex", alignItems: "center", gap: 7,
+                  background: maskUrl ? BROWN : "transparent",
+                  color: maskUrl ? "#FFFCF5" : BROWN,
+                  border: `1.5px solid ${BROWN}`,
+                  borderRadius: 9,
+                  padding: "6px 14px",
+                  fontSize: 12, fontWeight: 700,
+                  cursor: "pointer",
+                  flexShrink: 0,
+                  transition: "background 0.15s, color 0.15s",
+                }}
+                title={maskUrl ? "Show real URL" : "Replace all URLs with barebearcave.ai"}
+              >
+                {maskUrl ? <Eye size={13} /> : <EyeOff size={13} />}
+                {maskUrl ? "Unmask URL" : "Mask URL"}
+              </button>
+            </div>
             <div className="conn-grid">
               {[
-                { label: "Base URL", val: `${baseUrl}/v1`, id: "baseurl", copy: `${baseUrl}/v1` },
+                { label: "Base URL", val: `${displayUrl}/v1`, id: "baseurl", copy: `${displayUrl}/v1` },
                 { label: "Auth Header", val: "Authorization: Bearer <KEY>", id: "auth", copy: "Authorization: Bearer <PROXY_API_KEY>" },
               ].map((item) => (
                 <div key={item.id} style={{ background: "#FFFDF8", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, justifyContent: "space-between" }}>
@@ -560,6 +585,12 @@ curl ${baseUrl}/v1/chat/completions \\
           {/* ── API ENDPOINTS ── */}
           <section className="sec-pad">
             <SectionDivider title="API Endpoints" />
+            {maskUrl && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: -10, marginBottom: 14, padding: "6px 12px", background: "#FFF3D4", border: `1px solid ${AMBER}`, borderRadius: 8, fontSize: 11, color: "#7B5818" }}>
+                <EyeOff size={12} color={AMBER} />
+                URLs are masked — showing <strong style={{ fontFamily: "monospace", marginLeft: 4 }}>barebearcave.ai</strong>
+              </div>
+            )}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {endpoints.map((ep) => {
                 const c = provCfg[ep.provider] ?? provCfg.openrouter;
@@ -569,11 +600,11 @@ curl ${baseUrl}/v1/chat/completions \\
                     <span style={{ background: isGet ? "#EEF8EC" : "#FFF3EC", color: isGet ? "#3A7A30" : "#8B4020", border: `1px solid ${isGet ? "#9DD490" : "#E8B060"}`, borderRadius: 7, padding: "3px 10px", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
                       {ep.method}
                     </span>
-                    <span style={{ fontFamily: "monospace", fontSize: 12, color: TEXT, flex: 1, minWidth: 160, wordBreak: "break-all" }}>{baseUrl}{ep.path}</span>
+                    <span style={{ fontFamily: "monospace", fontSize: 12, color: TEXT, flex: 1, minWidth: 160, wordBreak: "break-all" }}>{displayUrl}{ep.path}</span>
                     <span style={{ background: c.pill, color: c.text, borderRadius: 7, padding: "2px 9px", fontSize: 11, fontWeight: 600, flexShrink: 0 }}>
                       {providerLabel(ep.provider)}
                     </span>
-                    <CopyButton text={`${baseUrl}${ep.path}`} id={ep.path} copied={copied} copy={copy} />
+                    <CopyButton text={`${displayUrl}${ep.path}`} id={ep.path} copied={copied} copy={copy} />
                   </div>
                 );
               })}
