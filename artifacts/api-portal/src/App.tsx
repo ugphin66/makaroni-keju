@@ -269,22 +269,55 @@ curl ${baseUrl}/v1/chat/completions \\
         .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
         .updates-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
         .conn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-        .models-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+        .models-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
         .nav-links { display: flex; align-items: center; gap: 24px; }
         .nav-mobile { display: none; }
         .hero-bear { display: flex; justify-content: center; align-items: center; }
+        .hero-pad { padding: 44px 36px 40px; }
+        .sec-pad { padding: 28px 32px; }
+        .sec-divider { margin: 0 32px; }
+        .provider-scroll {
+          max-height: 420px;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          scrollbar-width: thin;
+          scrollbar-color: ${BORDER} transparent;
+        }
+        .provider-scroll::-webkit-scrollbar { width: 5px; }
+        .provider-scroll::-webkit-scrollbar-track { background: transparent; }
+        .provider-scroll::-webkit-scrollbar-thumb { background: ${BORDER}; border-radius: 99px; }
+        .model-list-scroll {
+          max-height: 240px;
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: ${BORDER} transparent;
+        }
+        .model-list-scroll::-webkit-scrollbar { width: 4px; }
+        .model-list-scroll::-webkit-scrollbar-track { background: transparent; }
+        .model-list-scroll::-webkit-scrollbar-thumb { background: ${BORDER}; border-radius: 99px; }
         @media (max-width: 720px) {
           .hero-grid { grid-template-columns: 1fr; }
-          .hero-bear { max-width: 180px; margin: 0 auto; }
-          .feat-grid { grid-template-columns: 1fr; }
+          .hero-bear { max-width: 160px; margin: 0 auto; }
+          .feat-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
           .gallery-grid { grid-template-columns: repeat(2, 1fr); }
           .updates-grid { grid-template-columns: 1fr; }
           .conn-grid { grid-template-columns: 1fr; }
           .nav-links { display: none; }
           .nav-mobile { display: block; }
+          .sec-pad { padding: 22px 18px; }
+          .sec-divider { margin: 0 18px; }
+          .hero-pad { padding: 32px 20px 28px; }
+          .provider-scroll { max-height: 360px; }
+          .model-list-scroll { max-height: 200px; }
         }
         @media (max-width: 480px) {
+          .feat-grid { grid-template-columns: 1fr; }
           .gallery-grid { grid-template-columns: 1fr; }
+          .sec-pad { padding: 18px 14px; }
+          .sec-divider { margin: 0 14px; }
+          .hero-pad { padding: 24px 16px 22px; }
         }
       `}</style>
 
@@ -349,7 +382,7 @@ curl ${baseUrl}/v1/chat/completions \\
           </nav>
 
           {/* ── HERO ── */}
-          <section style={{ background: HERO_BG, padding: "44px 36px 40px", borderBottom: `1px solid ${BORDER}` }}>
+          <section className="hero-pad" style={{ background: HERO_BG, borderBottom: `1px solid ${BORDER}` }}>
             <div className="hero-grid">
               {/* Left */}
               <div>
@@ -382,7 +415,7 @@ curl ${baseUrl}/v1/chat/completions \\
           </section>
 
           {/* ── FEATURES ── */}
-          <section id="features" style={{ padding: "36px 32px 28px" }}>
+          <section id="features" className="sec-pad" style={{ paddingTop: 32 }}>
             <SectionDivider title="Our Features" />
             <div className="feat-grid">
               {features.map((f) => (
@@ -398,10 +431,10 @@ curl ${baseUrl}/v1/chat/completions \\
             </div>
           </section>
 
-          <div style={{ height: 1, background: BORDER, margin: "0 32px" }} />
+          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
 
           {/* ── CONNECTION DETAILS ── */}
-          <section style={{ padding: "28px 32px" }}>
+          <section className="sec-pad">
             <SectionDivider title="Connection Details" />
             <div className="conn-grid">
               {[
@@ -419,10 +452,10 @@ curl ${baseUrl}/v1/chat/completions \\
             </div>
           </section>
 
-          <div style={{ height: 1, background: BORDER, margin: "0 32px" }} />
+          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
 
           {/* ── MODEL GALLERY ── */}
-          <section style={{ padding: "28px 32px" }}>
+          <section className="sec-pad">
             <SectionDivider title="Model Gallery" />
             <div className="gallery-grid">
               {(["openrouter", "openai", "anthropic"] as const).map((prov) => {
@@ -443,10 +476,10 @@ curl ${baseUrl}/v1/chat/completions \\
             </div>
           </section>
 
-          <div style={{ height: 1, background: BORDER, margin: "0 32px" }} />
+          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
 
           {/* ── LATEST UPDATES ── */}
-          <section id="docs" style={{ padding: "28px 32px" }}>
+          <section id="docs" className="sec-pad">
             <SectionDivider title="Latest Updates" />
             <div className="updates-grid">
               {[
@@ -521,10 +554,10 @@ curl ${baseUrl}/v1/chat/completions \\
             )}
           </section>
 
-          <div style={{ height: 1, background: BORDER, margin: "0 32px" }} />
+          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
 
           {/* ── API ENDPOINTS ── */}
-          <section style={{ padding: "28px 32px" }}>
+          <section className="sec-pad">
             <SectionDivider title="API Endpoints" />
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {endpoints.map((ep) => {
@@ -546,10 +579,10 @@ curl ${baseUrl}/v1/chat/completions \\
             </div>
           </section>
 
-          <div style={{ height: 1, background: BORDER, margin: "0 32px" }} />
+          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
 
           {/* ── MODEL BROWSER ── */}
-          <section style={{ padding: "28px 32px" }}>
+          <section className="sec-pad">
             <SectionDivider title={`Browse Models${models.length > 0 ? ` (${models.length})` : ""}`} />
             <div style={{ position: "relative", marginBottom: 12 }}>
               <svg style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: MUTED }} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
@@ -570,12 +603,12 @@ curl ${baseUrl}/v1/chat/completions \\
             ) : grouped.length === 0 ? (
               <div style={{ padding: "14px 16px", background: "#FFFDF8", border: `1px solid ${BORDER}`, borderRadius: 12, color: MUTED, fontSize: 13 }}>No models match your search.</div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="provider-scroll">
                 {grouped.map(({ p, label, models: ms }) => {
                   const c = provCfg[p] ?? provCfg.openrouter;
                   const isOpen = expanded[p] ?? false;
                   return (
-                    <div key={p} style={{ border: `1px solid ${c.border}`, borderRadius: 12, overflow: "hidden", background: c.bg }}>
+                    <div key={p} style={{ border: `1px solid ${c.border}`, borderRadius: 12, overflow: "hidden", background: c.bg, flexShrink: 0 }}>
                       <button
                         onClick={() => setExpanded((cur) => ({ ...cur, [p]: !cur[p] }))}
                         style={{ width: "100%", background: "transparent", border: 0, padding: "13px 16px", display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}
@@ -589,13 +622,15 @@ curl ${baseUrl}/v1/chat/completions \\
                       </button>
                       {isOpen && (
                         <div style={{ borderTop: `1px solid ${c.border}`, padding: "12px 16px 16px" }}>
-                          <div className="models-grid">
-                            {ms.map((m) => (
-                              <div key={m.id} style={{ background: CARD_BG, border: `1px solid ${c.border}`, borderRadius: 9, padding: "9px 12px" }}>
-                                <div style={{ fontSize: 11, fontFamily: "monospace", color: TEXT, wordBreak: "break-all", lineHeight: 1.4 }}>{m.id}</div>
-                                {m.name && m.name !== m.id && <div style={{ fontSize: 10, color: MUTED, marginTop: 3 }}>{m.name}</div>}
-                              </div>
-                            ))}
+                          <div className="model-list-scroll">
+                            <div className="models-grid">
+                              {ms.map((m) => (
+                                <div key={m.id} style={{ background: CARD_BG, border: `1px solid ${c.border}`, borderRadius: 9, padding: "9px 12px" }}>
+                                  <div style={{ fontSize: 11, fontFamily: "monospace", color: TEXT, wordBreak: "break-all", lineHeight: 1.4 }}>{m.id}</div>
+                                  {m.name && m.name !== m.id && <div style={{ fontSize: 10, color: MUTED, marginTop: 3 }}>{m.name}</div>}
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       )}
@@ -606,10 +641,10 @@ curl ${baseUrl}/v1/chat/completions \\
             )}
           </section>
 
-          <div style={{ height: 1, background: BORDER, margin: "0 32px" }} />
+          <div className="sec-divider" style={{ height: 1, background: BORDER }} />
 
           {/* ── CODE SAMPLE ── */}
-          <section style={{ padding: "28px 32px" }}>
+          <section className="sec-pad">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
               <SectionDivider title="Quick Test (curl)" />
               <div style={{ marginLeft: 16, flexShrink: 0 }}>
